@@ -301,18 +301,20 @@ function srcLine(){const P=(on,t,tip)=>`<span class="pill ${on?"":"off"}" title=
 
 /* Alpha Vantage */
 const schema={};
+function avErrText(e){const c=e&&e.code;return c==="not_granted"||c==="consent_declined"?"This page wasn't allowed to use your Alpha Vantage connector. Reload the page and choose Allow when Claude asks":c==="server_not_connected"||c==="needs_reauth"?"Your Alpha Vantage connector isn't connected or needs signing in again in claude.ai Settings, Connectors":c==="rate_limited"?"Too many requests, wait a minute and try again":(e&&e.message)||c||"unknown error"}
 async function avCall(kind,args){
  if(!av)throw{message:"Alpha Vantage isn't connected"};
  const name=av[kind]||kind;
  if(!(name in schema)){try{const d=await mcp.describeTool(AVN,name);schema[name]=(d.inputSchema&&d.inputSchema.properties)||{}}catch(e){schema[name]={}}}
  const pr=schema[name],has=k=>!Object.keys(pr).length||k in pr,inp={};
  for(const k in args)if(has(k))inp[k]=args[k];
- if("datatype" in pr)inp.datatype="json";if("outputsize" in pr&&!inp.outputsize)inp.outputsize="compact";
+ inp.datatype="json";if(!inp.outputsize&&(!Object.keys(pr).length||"outputsize" in pr)&&kind!=="TOP_GAINERS_LOSERS")inp.outputsize="compact";
  const r=await mcp.callTool(AVN,name,inp,{cache:{maxAgeMs:60000}});
  let p=r.payload;
  if(p==null||typeof p==="string"){const txt=(r.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("\n");try{p=JSON.parse(txt)}catch(e){p=txt}}
+ if(p&&typeof p==="object"&&!Array.isArray(p)&&typeof p.result==="string"&&Object.keys(p).length<=2)p=p.result;
  if(typeof p==="string"){const t=p.trim();if(/^[\[{]/.test(t)){try{p=JSON.parse(t)}catch(e){}}if(typeof p==="string"&&/,/.test(t.split("\n")[0]))p=csv(t)}
- if(p&&typeof p==="object"&&p.error&&typeof p.error==="object"){const m=String(p.error.message||p.error.detail||"Alpha Vantage error");throw{message:/premium/i.test(m)?"PREMIUM":/per second|1 request/i.test(m)?"Too many requests at once, wait a few seconds and try again":/25 requests per day/i.test(m)?"The free Alpha Vantage limit of 25 requests a day is used up. It resets tomorrow":m.slice(0,200),premium:/premium/i.test(m)}}
+ if(p&&typeof p==="object"&&p.error&&typeof p.error==="object"){const m=String(p.error.message||p.error.detail||"Alpha Vantage error");throw{message:/premium endpoint/i.test(m)?"PREMIUM":/not yet entitled/i.test(m)?"Alpha Vantage refused this share on a free key (it asks for a paid plan for this one). Try another share, or use the TradingView chart":/per second|1 request/i.test(m)?"Too many requests at once, wait a few seconds and try again":/25 requests per day/i.test(m)?"The free Alpha Vantage limit of 25 requests a day is used up. It resets tomorrow":m.slice(0,200),premium:/premium endpoint/i.test(m)}}
  if(p&&typeof p==="object"&&!Array.isArray(p)){const m=p["Error Message"]||p.Note||p.Information;if(m&&!Object.keys(p).some(k=>/Time Series|top_gainers/i.test(k)))throw{message:String(m)}}
  if(typeof p==="string")throw{message:p.slice(0,200)};
  return p}
@@ -355,7 +357,7 @@ async function loadChart(sym,mode,levels){
  try{const b=(await getBars(sym,mode)).slice(mode==="daily"?-90:-78);
   chartState={b,levels};box.innerHTML=`<svg role="img" aria-label="Candle chart for ${esc(sym)}"></svg><p class="note">${mode==="daily"?"Daily":"5-minute"} candles from Alpha Vantage, drawn with your plan's levels. Hover a volume bar for its size. ${mode==="daily"?"":""}, last candle ${esc(b[b.length-1].t)} (US Eastern). Free Alpha Vantage keys can be delayed.</p>`;
   chartRO.disconnect();chartRO.observe(box.querySelector("svg"));drawChart()}
- catch(e){box.innerHTML=e.premium?`<div style="margin:16px"><p style="margin-top:0"><b>5-minute candles need a paid Alpha Vantage plan.</b> Your free key gives daily candles: tap Daily above. For intraday candles, use the live TradingView chart.</p><a class="btn" href="${esc(tv(sym,chartEx))}" target="_blank" rel="noopener">Live chart on TradingView</a></div>`:`<p class="note err" style="margin:16px">Couldn't load candles for ${esc(sym)}: ${esc(e.message||e.code||"unknown error")}. Free Alpha Vantage keys allow 25 requests a day and cover US shares best.</p>`}}
+ catch(e){box.innerHTML=e.premium?`<div style="margin:16px"><p style="margin-top:0"><b>5-minute candles need a paid Alpha Vantage plan.</b> Your free key gives daily candles: tap Daily above. For intraday candles, use the live TradingView chart.</p><a class="btn" href="${esc(tv(sym,chartEx))}" target="_blank" rel="noopener">Live chart on TradingView</a></div>`:`<p class="note err" style="margin:16px">Couldn't load candles for ${esc(sym)}: ${esc(avErrText(e))}. Free Alpha Vantage keys allow 25 requests a day and cover US shares best.</p>`}}
 
 /* start screen */
 function startScreen(){const w=MK==="IN"?store.get("sa-iwatch",[]):store.get("sa-watch",[]);$("out").innerHTML=`<div class="steps">
@@ -692,7 +694,7 @@ Reply ONLY with JSON: {"asOf":"","items":[{"ticker":"NSE:SYMBOL","name":"","pric
    b=b.slice(-60);const tfShown=fellBack?"daily":tf;const c=drawBars(b,`${sym} · ${tfShown} candles · Alpha Vantage`);const blob=await new Promise(r=>c.toBlob(r,"image/png"));
    load(new File([blob],"candles.png",{type:"image/png"}),true);pbars=b.slice(-40).map(y=>[y.t,+y.o.toFixed(2),+y.h.toFixed(2),+y.l.toFixed(2),+y.c.toFixed(2),Math.round(y.v)]);pinfo=`${sym}, ${tfShown}`;if(fellBack)$("ptf").value="daily";
    setTimeout(()=>{note.textContent=`${fellBack?tf+" candles need a paid Alpha Vantage plan, so these are daily candles. ":""}Fetched ${b.length} ${tfShown} candles for ${sym}, last at ${b[b.length-1].t}. Tap candles to circle them, or just tap Explain to read the latest ones.`},600)}
-  catch(e){$("pout").innerHTML=`<div class="box" style="margin-top:14px"><h3>Couldn't fetch candles for ${esc(sym)}</h3><p>${esc(e.message||e.code||"unknown error")}. Free Alpha Vantage keys allow about 25 requests a day.</p><p>${tvl}</p></div>`;note.textContent=""}
+  catch(e){$("pout").innerHTML=`<div class="box" style="margin-top:14px"><h3>Couldn't fetch candles for ${esc(sym)}</h3><p>${esc(avErrText(e))}. Free Alpha Vantage keys allow about 25 requests a day.</p><p>${tvl}</p></div>`;note.textContent=""}
   finally{$("pfetch").disabled=false}});
  document.addEventListener("paste",e=>{if($("p-pattern").hidden&&!e.target.closest?.("#pbox"))return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/"));if(it){e.preventDefault();tab("pattern");load(it.getAsFile())}});
  box.addEventListener("dragover",e=>e.preventDefault());box.addEventListener("drop",e=>{e.preventDefault();load(e.dataTransfer.files[0])});
