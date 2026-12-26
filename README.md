@@ -6,7 +6,8 @@ A single-page stock research tool that runs as a Claude artifact.
 
 - Type a company name: live price, news moving it, analyst targets, and a buy / hold / sell position with buy zone, stop-loss and targets.
 - Extra inputs: your notes, whether you hold it (shares, average price), budget, and a Trading 212 chart screenshot that Claude reads.
-- Candle chart (5-minute and daily) from the Alpha Vantage connector. Trading 212's public API has no price history, so it can't supply candles.
+- Live candle chart: a button opens the stock on TradingView (charts from other sites cannot be embedded in a Claude artifact). Upload a chart image and Claude assesses it. Optional 5-minute and daily candles drawn in the page from the Alpha Vantage connector. Trading 212's public API has no price history, so it can't supply candles.
+- Watchlist news: latest headlines per share with an Invest / Wait / Avoid indication, refreshed every 30 minutes while open.
 - Editable watchlist with volume spike alerts (a candle at 2x/3x/5x the 20-candle average) while the page is open.
 - Most volatile US stocks today, with an intraday indication for each.
 
