@@ -292,12 +292,14 @@ $("clr").addEventListener("click",()=>{shot=null;$("file").value="";$("thumb").h
 let sample=null,mcp=null,av=null,canImg=false,canWeb=false;
 const ready=Promise.all([
  claude.use("sample").then(async s=>{sample=s;if(s){try{const l=await s.limits();canImg=!!l.images;canWeb=!!l.webSearch}catch(e){}}}).catch(()=>{}),
- claude.use("mcp").then(async m=>{mcp=m;if(!m)return;try{const r=await m.listTools(AVN);const s=(r.servers||[]).find(x=>x.server===AVN);if(s&&s.authStatus!=="needs_reauth"){av={};(s.tools||[]).forEach(t=>av[t.name.toUpperCase()]=t.name);if(!Object.keys(av).length)av={TIME_SERIES_INTRADAY:"TIME_SERIES_INTRADAY",TIME_SERIES_DAILY:"TIME_SERIES_DAILY",TOP_GAINERS_LOSERS:"TOP_GAINERS_LOSERS"}}else if(s)avErr="Your Alpha Vantage connector needs you to sign in again in claude.ai Settings, Connectors."}catch(e){}}).catch(()=>{})
+ claude.use("mcp").then(async m=>{mcp=m;if(!m)return;
+  const DEF={TIME_SERIES_INTRADAY:"TIME_SERIES_INTRADAY",TIME_SERIES_DAILY:"TIME_SERIES_DAILY",TOP_GAINERS_LOSERS:"TOP_GAINERS_LOSERS"};av=Object.assign({},DEF);
+  try{const r=await m.listTools(AVN);const s=(r.servers||[]).find(x=>x.server===AVN);if(s){(s.tools||[]).forEach(t=>av[t.name.toUpperCase()]=t.name);if(s.authStatus==="needs_reauth")avErr="Your Alpha Vantage connector needs you to sign in again in claude.ai Settings, Connectors."}}catch(e){}}).catch(()=>{})
 ]).then(srcLine);
 let avErr="";
 function srcLine(){const P=(on,t,tip)=>`<span class="pill ${on?"":"off"}" title="${esc(tip)}"><i></i>${esc(t)}</span>`;$("src").innerHTML=
  P(!!sample&&canWeb,sample?(canWeb?"Live web search":"Claude, no live search"):"Open in Claude to analyze",sample?"Analyses use Claude with live web search":"This view can't run Claude")+
- P(!!av,av?"Candles: Alpha Vantage":"Candles: TradingView link",av?"Candles are drawn from your Alpha Vantage connector":"Connect the free Alpha Vantage connector in claude.ai Settings, Connectors to draw candles in the page"+(avErr?". "+avErr:""))}
+ P(!!av,av?"Candles: Alpha Vantage (choose Allow when asked)":"Candles: TradingView link",av?"Candles are drawn from your Alpha Vantage connector":"Connect the free Alpha Vantage connector in claude.ai Settings, Connectors to draw candles in the page"+(avErr?". "+avErr:""))}
 
 /* Alpha Vantage */
 const schema={};
@@ -680,11 +682,11 @@ Reply ONLY with JSON: {"asOf":"","items":[{"ticker":"NSE:SYMBOL","name":"","pric
   b.forEach((y,i)=>{const cx=10+i*cw+cw/2,up=y.c>=y.o,col=up?"#089981":"#f23645",bw=Math.max(2,cw*.65);x.strokeStyle=col;x.fillStyle=col;x.beginPath();x.moveTo(cx,Y(y.h));x.lineTo(cx,Y(y.l));x.stroke();
    x.fillRect(cx-bw/2,Math.min(Y(y.o),Y(y.c)),bw,Math.max(1.5,Math.abs(Y(y.o)-Y(y.c))));x.globalAlpha=.5;const vh=y.v/mv*VH;x.fillRect(cx-bw/2,H-10-vh,bw,vh);x.globalAlpha=1});
   x.fillStyle="#555";x.fillText(String(b[0].t),10,H-VH-18);const lt=String(b[n-1].t);x.fillText(lt,W-R-x.measureText(lt).width,H-VH-18);return c}
- $("pfetch").addEventListener("click",async()=>{await ready;const raw=$("psym").value.trim(),tf=$("ptf").value,note=$("pnote");
+ $("pfetch").addEventListener("click",async()=>{const note=$("pnote");note.textContent="Connecting…";$("pout").innerHTML="";await ready;const raw=$("psym").value.trim(),tf=$("ptf").value;
   if(!raw){note.textContent="Type the stock first, e.g. TSLA.";$("psym").focus();return}
   const isIN=/^(NSE|BSE):/i.test(raw)||MK==="IN";let sym=raw.toUpperCase().replace(/^(NSE|BSE):/,"").replace(/[^A-Z0-9.&\-]/g,"");
   const tvl=`<a class="btn ghost" href="${esc(tv(sym,isIN?"NSE":""))}" target="_blank" rel="noopener">Open it on TradingView to screenshot</a>`;
-  if(!av){$("pout").innerHTML=`<div class="box" style="margin-top:14px"><h3>Fetching candles needs the Alpha Vantage connector</h3><p>Connect the free Alpha Vantage connector in claude.ai Settings, Connectors, then reload this page. Until then, open the chart, take a screenshot and paste it here.</p><p>${tvl}</p></div>`;return}
+  if(!av){$("pout").innerHTML=`<div class="box" style="margin-top:14px"><h3>This view can't reach your connectors</h3><p>Open this page on claude.ai (the Share analyzer link) with the Alpha Vantage connector connected in Settings, Connectors, and reload. Until then, open the chart, take a screenshot and paste it here.</p><p>${tvl}</p></div>`;return}
   let [mode,iv]=TF[tf];if(isIN){if(mode!=="daily"){$("pout").innerHTML=`<div class="box" style="margin-top:14px"><h3>Intraday Indian candles aren't available from Alpha Vantage</h3><p>Pick the daily timeframe for Indian shares, or screenshot the intraday chart and paste it here.</p><p>${tvl}</p></div>`;return}sym=sym+".BSE"}
   $("pfetch").disabled=true;note.textContent="Fetching "+tf+" candles for "+sym+"…";
   let fellBack=false;
