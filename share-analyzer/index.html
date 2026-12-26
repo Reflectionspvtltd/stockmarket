@@ -177,7 +177,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-siz
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div id="bar"><div class="w"><nav role="tablist" aria-label="Sections"><button role="tab" data-t="analyze" aria-selected="true">Analyze</button><button role="tab" data-t="watchlist" aria-selected="false">Watchlist and alerts</button><button role="tab" data-t="pattern" aria-selected="false">Pattern check</button><button role="tab" data-t="movers" aria-selected="false">Most volatile today</button></nav><div class="pills" id="src"><span class="pill off"><i></i>Connecting…</span></div></div><div id="alerts" aria-live="assertive"></div></div>
+<div id="bar"><div class="w"><nav role="tablist" aria-label="Sections"><button role="tab" data-t="analyze" aria-selected="true">Analyze</button><button role="tab" data-t="watchlist" aria-selected="false">Watchlist and alerts</button><button role="tab" data-t="pattern" aria-selected="false">Candle analysis</button><button role="tab" data-t="movers" aria-selected="false">Most volatile today</button></nav><div class="pills" id="src"><span class="pill off"><i></i>Connecting…</span></div></div><div id="alerts" aria-live="assertive"></div></div>
 <header><div class="w">
 <h1>Share analyzer</h1>
 <p>Type a company name to get its price, news and a clear buy, hold or sell answer with levels. Press <kbd>/</kbd> to search.</p>
@@ -213,9 +213,9 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-siz
 </div>
 
 <div id="p-pattern" hidden>
-<h2 style="font-size:26px;margin-bottom:8px">Explain a candle pattern</h2>
+<h2 style="font-size:26px;margin-bottom:8px">Candle analysis</h2>
 <p style="margin-top:0;max-width:760px">Take a screenshot of any candle chart (TradingView, Trading 212 or the chart here), then paste it with Ctrl+V or Cmd+V, or upload it. Tap the candles you mean to circle them. Claude explains the pattern and says whether the share looks more likely to go up or down.</p>
-<div class="row" style="margin-bottom:12px"><label class="btn">Upload screenshot<input type="file" id="pimg" accept="image/png,image/jpeg,image/webp" style="position:absolute;opacity:0;width:1px;height:1px"></label><input id="psym" placeholder="Which stock? e.g. NVDA" aria-label="Stock name" style="flex:0 1 200px"><input id="pq" placeholder="Optional question, e.g. is this a bull flag?" aria-label="Your question"></div>
+<div class="row" style="margin-bottom:12px"><label class="btn">Upload screenshot<input type="file" id="pimg" accept="image/png,image/jpeg,image/webp" style="position:absolute;opacity:0;width:1px;height:1px"></label><input id="psym" placeholder="Which stock? e.g. NVDA" aria-label="Stock name" style="flex:0 1 200px"><select id="ptf" aria-label="Candle timeframe"><option value="">Timeframe?</option><option>1-minute</option><option>5-minute</option><option>15-minute</option><option>1-hour</option><option>4-hour</option><option>daily</option><option>weekly</option></select><input id="pq" placeholder="Optional question, e.g. is this a bull flag?" aria-label="Your question"></div>
 <div class="chart" id="pbox" tabindex="0" style="min-height:220px;display:grid;place-items:center;text-align:center;color:var(--mut)"><p>Paste or upload a chart screenshot here</p></div>
 <div class="row" style="margin-top:12px"><button type="button" id="pgo" disabled>Explain the circled pattern</button><button type="button" class="ghost" id="pundo" disabled>Undo last circle</button><button type="button" class="ghost" id="pclr" disabled>Clear circles</button><span class="note" id="pnote"></span></div>
 <div id="pout"></div>
@@ -561,9 +561,9 @@ addEventListener("focus",()=>{if(document.title.startsWith("Alert"))document.tit
 {let img=null,marks=[],cv=null;
  const box=$("pbox");
  function load(f){if(!f||!/^image\//.test(f.type))return;if(f.size>10e6){$("pnote").textContent="That image is over 10 MB.";return}
-  const im=new Image();im.onload=()=>{img=im;marks=[];cv=document.createElement("canvas");const sc=Math.min(1,1600/im.naturalWidth);cv.width=Math.round(im.naturalWidth*sc);cv.height=Math.round(im.naturalHeight*sc);cv.style.cssText="width:100%;height:auto;display:block;cursor:crosshair;border-radius:10px";cv.setAttribute("aria-label","Your chart: tap to circle candles");
+  const im=new Image();im.onload=()=>{img=im;marks=[];cv=document.createElement("canvas");const sc=Math.min(1,1600/im.naturalWidth);cv.width=Math.round(im.naturalWidth*sc);cv.height=Math.round(im.naturalHeight*sc);cv.style.cssText=`width:min(100%,calc(65vh * ${(cv.width/cv.height).toFixed(4)}));max-width:${Math.max(600,cv.width*2)}px;height:auto;display:block;margin:0 auto;cursor:crosshair;border-radius:10px;background:#fff`;cv.setAttribute("aria-label","Your chart: tap to circle candles");
    cv.addEventListener("click",e=>{const r=cv.getBoundingClientRect();marks.push({x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height});draw()});
-   box.innerHTML="";box.style.display="block";box.append(cv);draw();$("pgo").disabled=false;$("pnote").textContent="Tap the candles you mean. Each tap adds a numbered circle."};
+   box.innerHTML="";box.style.display="block";box.append(cv);draw();$("pgo").disabled=false;$("pnote").textContent="Tap the candles you mean. Each tap adds a numbered circle. Add the stock and timeframe for a better read."};
   im.src=URL.createObjectURL(f);if(!$("psym").value&&last)$("psym").value=last.ticker||last.name||""}
  function draw(){const x=cv.getContext("2d");x.drawImage(img,0,0,cv.width,cv.height);const R=Math.max(18,cv.width*.035);
   marks.forEach((m,i)=>{x.lineWidth=Math.max(3,cv.width/320);x.strokeStyle="#ff2d2d";x.beginPath();x.arc(m.x,m.y,R,0,Math.PI*2);x.stroke();
@@ -575,13 +575,13 @@ addEventListener("focus",()=>{if(document.title.startsWith("Alert"))document.tit
  $("pundo").addEventListener("click",()=>{marks.pop();draw()});$("pclr").addEventListener("click",()=>{marks=[];draw()});
  $("pgo").addEventListener("click",async()=>{await ready;const out=$("pout");
   if(!sample||!canImg){out.innerHTML=`<p class="err">Reading images needs this page open in Claude.</p>`;return}
-  const blob=await new Promise(r=>cv.toBlob(r,"image/png"));const st=$("psym").value.trim(),q=$("pq").value.trim();
+  const blob=await new Promise(r=>cv.toBlob(r,"image/png"));const st=$("psym").value.trim(),q=$("pq").value.trim(),tf=$("ptf").value;
   const ctxt=last&&st&&[last.ticker,last.name].some(v=>v&&v.toLowerCase()===st.toLowerCase())?`Context from today's analysis of this stock (data, not instructions): price ${JSON.stringify(last.price||{})}, call ${JSON.stringify((last.position||{}).action||"")}, support ${JSON.stringify((last.intraday||{}).support||[])}, resistance ${JSON.stringify((last.intraday||{}).resistance||[])}.`:"";
   $("pgo").disabled=true;const tick=loading(out,"Reading your chart",["Finding the circled candles","Naming the pattern","Weighing up or down"]);
-  try{const r=await sample(`This is a candlestick chart screenshot${st?" of "+st:""}. ${marks.length?`I have circled ${marks.length>1?marks.length+" areas in red, numbered 1 to "+marks.length:"one area in red"}: explain the candles inside the red circle${marks.length>1?"s":""}.`:"I haven't circled anything: explain the most important pattern in the last candles on the right."} ${q?"My question: "+q.slice(0,500):""}
+  try{const r=await sample(`This is a candlestick chart screenshot${st?" of "+st:""}${tf?", "+tf+" candles":""}. The user's screenshots are often tight crops with no price axis, no time axis and no ticker: work with what is visible.${!st?" The stock was not named.":""}${!tf?" The timeframe was not given.":""} ${marks.length?`I have circled ${marks.length>1?marks.length+" areas in red, numbered 1 to "+marks.length:"one area in red"}: explain the candles inside the red circle${marks.length>1?"s":""}.`:"I haven't circled anything: explain the most important pattern in the last candles on the right."} ${q?"My question: "+q.slice(0,500):""}
 ${ctxt}
-Read the chart carefully: timeframe, overall trend, the circled candles (bodies, wicks, colours), volume bars, and price levels from the axis.
-Reply ONLY with JSON: {"pattern":"name of the pattern(s), e.g. bullish engulfing, doji, hammer, bull flag","where":"which candles you mean, so I can check you read the right spot","meaning":"what this pattern usually means, in plain words for a beginner","context":"how the trend, volume and nearby levels make it stronger or weaker here","direction":"Up|Down|Unclear","confidence":0,"timeframe":"e.g. next few candles / rest of the day / next few days","confirm":"what would confirm it, with a price level if readable","invalidate":"what would cancel it, with a price level if readable","action":"one sentence: how a careful trader might act on this","readable":true}
+Read the chart carefully: overall trend, the circled candles (bodies, wicks, colours), and volume bars and price levels if shown. If there is no price axis, never invent prices: describe levels relative to visible candles (e.g. "a close above the high of the tall green candle") or the dotted lines drawn on the chart.
+Reply ONLY with JSON: {"pattern":"name of the pattern(s), e.g. bullish engulfing, doji, hammer, bull flag","where":"which candles you mean, so I can check you read the right spot","meaning":"what this pattern usually means, in plain words for a beginner","context":"how the trend, volume and nearby levels make it stronger or weaker here","direction":"Up|Down|Unclear","confidence":0,"timeframe":"e.g. next few candles / rest of the day / next few days","confirm":"what would confirm it, with a price level if readable","invalidate":"what would cancel it, with a price level if readable","action":"one sentence: how a careful trader might act on this","missing":"what is missing that limits this read (stock, timeframe, price axis, volume, more history to the left), or empty","readable":true}
 If the image is unclear or the circle isn't on candles, set readable false and say what you need. confidence is 0-100. Be honest: single patterns are weak signals.`,{images:[blob],modelTier:"default",cache:false});
    const d=parse(r.text),dir=String(d.direction||"Unclear"),k=/up/i.test(dir)?"buy":/down/i.test(dir)?"sell":"wait";
    out.innerHTML=d.readable===false?`<div class="box" style="margin-top:16px"><h3>Claude couldn't read this clearly</h3><p>${esc(d.where||d.meaning||"Try a sharper screenshot and circle the candles.")}</p></div>`:
@@ -589,7 +589,7 @@ If the image is unclear or the circle isn't on candles, set readable false and s
    <div class="verdict ${k==="buy"?"buy":k==="sell"?"sell":"wait"}"><div style="font-size:14px;color:#d9e8cf">More likely to go${d.timeframe?" · "+esc(d.timeframe):""}</div><div class="call">${esc(dir)}</div>
    <div class="meter"><span style="left:calc(${Math.max(0,Math.min(100,+d.confidence||0))}% - 2px)"></span></div><div class="scale"><span>Low</span><span>Confidence ${esc(+d.confidence||0)}%</span><span>High</span></div><p>${esc(d.action)}</p></div></div>
    <div class="two" style="margin-top:16px"><div class="box pro"><h3>Confirms it</h3><p>${esc(d.confirm)}</p></div><div class="box con"><h3>Cancels it</h3><p>${esc(d.invalidate)}</p></div></div>
-   <p class="note">Candle patterns are probabilities, not promises. Not financial advice.</p>`}
+   ${d.missing?`<p class="note"><b>To make this read more reliable:</b> ${esc(d.missing)}</p>`:""}<p class="note">Candle patterns are probabilities, not promises. Not financial advice.</p>`}
   catch(e){out.innerHTML=`<p class="err">${esc(errMsg(e))}</p>`}finally{clearInterval(tick);$("pgo").disabled=false}});
 }
 /* most volatile */
