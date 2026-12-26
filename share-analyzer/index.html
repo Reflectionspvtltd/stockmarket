@@ -256,7 +256,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-siz
 <script>
 {
 const AVN="Alpha Vantage MCP Server";
-const POP=["Nvidia","Tesla","Apple","Dell","Microsoft","Amazon","AMD","Meta","Palantir"];
+const POP=["Anthropic","Nvidia","Tesla","Apple","Dell","Microsoft","Amazon","AMD","Meta","Palantir"];
 const POP_IN=["Reliance","TCS","HDFC Bank","Infosys","ICICI Bank","SBI","Tata Motors","Bharti Airtel","Adani Enterprises","Zomato"];
 let MK="US";const LK=()=>MK==="IN"?"sa-last-in":"sa-last";
 const $=s=>document.getElementById(s);
@@ -383,7 +383,7 @@ Company requested: "${q}"
 ${ctx()}
 Search the web now for: the latest share price and today's trading stats; the most recent news (last 1-7 days) affecting the price; analyst ratings and price targets; upcoming catalysts (earnings dates, events, macro data). ${MK==="IN"?"This is an INDIAN share: use its NSE listing (BSE if not on NSE), prices in INR, Indian market hours 9:15-15:30 IST, and Indian sources (NSE, BSE, Moneycontrol, Economic Times, Mint, Business Standard). Set ticker as NSE:SYMBOL, exchange NSE or BSE, currency INR. Mention FII/DII flows, Nifty/Sensex direction and sector news where relevant.":"Use the primary listing unless the user's wording suggests another exchange."}
 Use ONLY figures you found; use null when you could not find a value. Never invent prices, dates or headlines.
-If the company is not publicly listed (e.g. Anthropic, OpenAI), set "listed": false and explain in "unlistedNote" what is known (valuation, funding, IPO talk) and listed shares that give indirect exposure.
+If the company is not publicly listed (e.g. OpenAI; check live, since companies list often), set "listed": false and explain in "unlistedNote" what is known (valuation, funding, IPO talk) and listed shares that give indirect exposure.
 Reply with ONLY one JSON object, no prose:
 {"listed":true,"name":"","ticker":"symbol, e.g. NVDA or NSE:RELIANCE","exchange":"","currency":"USD etc","sector":"","summary":"one or two sentences on the business",
 "price":{"last":0,"change":0,"changePct":0,"asOf":"date/time and whether live, delayed or last close","prevClose":0,"open":0,"dayLow":0,"dayHigh":0,"week52Low":0,"week52High":0,"volume":"text","avgVolume":"text","marketCap":"text","pe":0},

@@ -127,8 +127,8 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-siz
 <footer><div class="w">Market data and widgets by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>. Watchlist is saved in this browser only.</div></footer>
 <script>
 {
-const NAMES={nvidia:"NASDAQ:NVDA",tesla:"NASDAQ:TSLA",apple:"NASDAQ:AAPL",dell:"NYSE:DELL",microsoft:"NASDAQ:MSFT",amazon:"NASDAQ:AMZN",amd:"NASDAQ:AMD",meta:"NASDAQ:META",facebook:"NASDAQ:META",google:"NASDAQ:GOOGL",alphabet:"NASDAQ:GOOGL",palantir:"NASDAQ:PLTR",netflix:"NASDAQ:NFLX",intel:"NASDAQ:INTC",broadcom:"NASDAQ:AVGO",oracle:"NYSE:ORCL",ibm:"NYSE:IBM",coinbase:"NASDAQ:COIN",uber:"NYSE:UBER",reliance:"NSE:RELIANCE","reliance industries":"NSE:RELIANCE",infosys:"NSE:INFY",tcs:"NSE:TCS","tata motors":"NSE:TATAMOTORS","hdfc bank":"NSE:HDFCBANK"};
-const POP=["Nvidia","Tesla","Apple","Dell","Microsoft","Amazon","AMD","Meta","Palantir"];
+const NAMES={anthropic:"NASDAQ:ANT",nvidia:"NASDAQ:NVDA",tesla:"NASDAQ:TSLA",apple:"NASDAQ:AAPL",dell:"NYSE:DELL",microsoft:"NASDAQ:MSFT",amazon:"NASDAQ:AMZN",amd:"NASDAQ:AMD",meta:"NASDAQ:META",facebook:"NASDAQ:META",google:"NASDAQ:GOOGL",alphabet:"NASDAQ:GOOGL",palantir:"NASDAQ:PLTR",netflix:"NASDAQ:NFLX",intel:"NASDAQ:INTC",broadcom:"NASDAQ:AVGO",oracle:"NYSE:ORCL",ibm:"NYSE:IBM",coinbase:"NASDAQ:COIN",uber:"NYSE:UBER",reliance:"NSE:RELIANCE","reliance industries":"NSE:RELIANCE",infosys:"NSE:INFY",tcs:"NSE:TCS","tata motors":"NSE:TATAMOTORS","hdfc bank":"NSE:HDFCBANK"};
+const POP=["Anthropic","Nvidia","Tesla","Apple","Dell","Microsoft","Amazon","AMD","Meta","Palantir"];
 const $=s=>document.getElementById(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
