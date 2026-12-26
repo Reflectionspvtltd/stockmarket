@@ -18,6 +18,7 @@ A single-page stock research tool that runs as a Claude artifact.
 - Candle analysis tab: paste or upload a chart screenshot, circle the candles, and Claude explains the pattern and whether the share looks more likely to go up or down.
 - Candle theory: every reading explains how to read the candles, the pattern rules, why it forms and what usually follows; plus a drawn guide of 12 common patterns (also on the public page as the Candle guide tab).
 - Most volatile US stocks today, with an intraday indication for each.
+- India (NSE/BSE) tab: analysis in rupees with Indian sources and market hours, its own watchlist with price, volume, news, an invest indication and flashing high-volume alerts, and the most volatile NSE shares today. The public page has an India tab with TradingView NSE charts, ratings, news, watchlist and NSE movers.
 
 Uses the artifact runtime's `sample` (Claude with web search and images) and `mcp` (Alpha Vantage) capabilities, so it only works inside Claude.
 

@@ -67,7 +67,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-siz
 </style>
 </head>
 <body>
-<div id="bar"><div class="w"><nav role="tablist" aria-label="Sections"><button role="tab" data-t="analyze" aria-selected="true">Analyze</button><button role="tab" data-t="watchlist" aria-selected="false">Watchlist</button><button role="tab" data-t="movers" aria-selected="false">Most volatile today</button><button role="tab" data-t="guide" aria-selected="false">Candle guide</button></nav></div></div>
+<div id="bar"><div class="w"><nav role="tablist" aria-label="Sections"><button role="tab" data-t="analyze" aria-selected="true">US stocks</button><button role="tab" data-t="india" aria-selected="false">India (NSE/BSE)</button><button role="tab" data-t="watchlist" aria-selected="false">Watchlist</button><button role="tab" data-t="movers" aria-selected="false">Most volatile today</button><button role="tab" data-t="guide" aria-selected="false">Candle guide</button></nav></div></div>
 <header><div class="w">
 <h1>Share analyzer</h1>
 <p>Type a ticker or company to see its live candle chart, the technical buy or sell rating, the latest news and company data.</p>
@@ -91,6 +91,19 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-siz
 <section><div class="box off"><h3>Claude's buy, hold or sell plan isn't on this page yet</h3><p>The full version adds a plain-language plan with buy zone, stop-loss and targets, explains candle patterns you circle on a chart screenshot (up or down, with confidence), takes your own notes and answers follow-up questions. It needs a server with a Claude API key, which comes with the move to your own website. For now it runs inside Claude only.</p></div></section>
 </div>
 
+<div id="p-india" hidden>
+<h2 style="font-size:28px;margin-bottom:6px">Indian shares (NSE and BSE)</h2>
+<p class="note" id="ihours" style="margin-top:0"></p>
+<form id="if" style="margin-bottom:10px"><input id="iq" placeholder="Company or NSE symbol, e.g. Reliance, TCS, NSE:TATAMOTORS" autocomplete="off" aria-label="Indian company or symbol"><button>Analyze</button></form>
+<div class="chips" id="ipop" style="margin:0 0 16px"></div>
+<div id="i-info" class="tv"></div>
+<section><h2>Candle chart</h2><div id="i-chart" class="tv chart"></div><p class="note">Candles and volume from TradingView. NSE and BSE data on free widgets may be delayed.</p></section>
+<section class="two"><div><h2>Buy or sell indication</h2><div id="i-ta" class="tv"></div></div><div><h2>Latest news</h2><div id="i-news" class="tv"></div></div></section>
+<section><div class="hrow"><h2>Your Indian watchlist</h2></div>
+<form id="iwf" style="margin-bottom:12px"><input id="iadd" placeholder="Add a share, e.g. NSE:SBIN" autocomplete="off" aria-label="Indian share to add"><button>Add</button></form>
+<div id="i-quotes" class="tv" style="margin-bottom:12px"></div><div class="wl" id="iwl"></div></section>
+<section><h2>Most volatile in India today</h2><div id="i-hot" class="tv"></div></section>
+</div>
 <div id="p-watchlist" hidden>
 <div class="hrow"><h2>Your watchlist</h2></div>
 <form id="wf" style="margin-bottom:14px"><input id="wadd" placeholder="Add a ticker, e.g. NASDAQ:NVDA" autocomplete="off" aria-label="Ticker to add"><button>Add</button></form>
@@ -173,13 +186,31 @@ $("wf").addEventListener("submit",e=>{e.preventDefault();const s=toSym($("wadd")
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Example candles">${cs.map(([o,hi,lo,c],i)=>{const x=x0+i*cw+cw/2,col=c>=o?"var(--up)":"var(--dn)",bw=cw*.6;return `<line x1="${x}" x2="${x}" y1="${Y(hi)}" y2="${Y(lo)}" stroke="${col}" stroke-width="2"/><rect x="${x-bw/2}" y="${Y(Math.max(o,c))}" width="${bw}" height="${Math.max(2,Math.abs(Y(o)-Y(c)))}" fill="${col}"/>`}).join("")}</svg>`};
  $("guide").innerHTML=P.map(([n,s,cs,look,why,conf])=>`<div class="pat">${svg(cs)}<h3>${n}<span class="tag ${s==="Bullish"?"buy":s==="Bearish"?"sell":"neutral"}">${s}</span></h3><p><b>Looks like:</b> ${look}</p><p><b>Why it forms:</b> ${why}</p><p><b>Confirm with:</b> ${conf}</p></div>`).join("")}
 }
+/* India */
+const INN={reliance:"NSE:RELIANCE","reliance industries":"NSE:RELIANCE",tcs:"NSE:TCS","hdfc bank":"NSE:HDFCBANK",infosys:"NSE:INFY","icici bank":"NSE:ICICIBANK",sbi:"NSE:SBIN","tata motors":"NSE:TATAMOTORS","bharti airtel":"NSE:BHARTIARTL",airtel:"NSE:BHARTIARTL","adani enterprises":"NSE:ADANIENT",zomato:"NSE:ZOMATO",itc:"NSE:ITC","l&t":"NSE:LT",wipro:"NSE:WIPRO","bajaj finance":"NSE:BAJFINANCE","sun pharma":"NSE:SUNPHARMA",maruti:"NSE:MARUTI"};
+const inSym=q=>{q=String(q).trim();const k=q.toLowerCase();if(INN[k])return INN[k];const s=q.toUpperCase().replace(/[^A-Z0-9:&\-]/g,"");return /^(NSE|BSE):/.test(s)?s:"NSE:"+s};
+let isym=store.get("pg-isym","NSE:RELIANCE"),IW=store.get("pg-iwatch",["NSE:RELIANCE","NSE:TCS","NSE:HDFCBANK","NSE:INFY"]);
+$("ipop").innerHTML=["Reliance","TCS","HDFC Bank","Infosys","ICICI Bank","SBI","Tata Motors","Bharti Airtel"].map(n=>`<button class="chip ghost" type="button" data-iq="${esc(n)}">${esc(n)}</button>`).join("");
+function ishow(s){isym=s;store.set("pg-isym",s);widget("i-info","symbol-info",{symbol:s,width:"100%"});
+ widget("i-chart","advanced-chart",{autosize:true,symbol:s,interval:"15",timezone:"Asia/Kolkata",theme:theme(),style:"1",allow_symbol_change:true,withdateranges:true,support_host:"https://www.tradingview.com"});
+ widget("i-ta","technical-analysis",{symbol:s,interval:"15m",width:"100%",height:450,showIntervalTabs:true,displayMode:"single"});
+ widget("i-news","timeline",{feedMode:"symbol",symbol:s,displayMode:"regular",width:"100%",height:450})}
+function idrawW(){store.set("pg-iwatch",IW);widget("i-quotes","market-quotes",{width:"100%",height:Math.max(160,90+IW.length*52),showSymbolLogo:true,symbolsGroups:[{name:"India watchlist",symbols:IW.map(s=>({name:s,displayName:plain(s)}))}]});
+ $("iwl").innerHTML=IW.map((s,i)=>`<div class="wli"><div class="top"><b>${esc(plain(s))}</b><div class="acts"><button type="button" data-ian="${esc(s)}">Analyze</button><button type="button" class="ghost" data-irm="${i}" aria-label="Remove ${esc(plain(s))}">Remove</button></div></div><div id="iwta${i}" style="height:330px"></div></div>`).join("")||`<p class="note">Your Indian watchlist is empty.</p>`;
+ IW.forEach((s,i)=>widget("iwta"+i,"technical-analysis",{symbol:s,interval:"1h",width:"100%",height:330,showIntervalTabs:false,displayMode:"single"}))}
+$("if").addEventListener("submit",e=>{e.preventDefault();const s=inSym($("iq").value);if(s.length>4){ishow(s);scrollTo({top:0})}});
+$("p-india").addEventListener("click",e=>{const q=e.target.closest("[data-iq]"),a=e.target.closest("[data-ian]"),r=e.target.closest("[data-irm]");if(q){$("iq").value=q.dataset.iq;ishow(inSym(q.dataset.iq))}if(a){ishow(a.dataset.ian);scrollTo({top:0})}if(r){IW.splice(+r.dataset.irm,1);idrawW()}});
+$("iwf").addEventListener("submit",e=>{e.preventDefault();const s=inSym($("iadd").value);$("iadd").value="";if(s.length>4&&!IW.includes(s)){IW.push(s);idrawW()}});
+function istHours(){const now=new Date(),ist=new Date(now.getTime()+(now.getTimezoneOffset()+330)*6e4),d=ist.getDay(),m=ist.getHours()*60+ist.getMinutes(),open=d>0&&d<6&&m>=555&&m<930;
+ $("ihours").textContent=`NSE and BSE trade 9:15 am to 3:30 pm India time, Monday to Friday. It is ${ist.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})} in India now: the market is ${open?"open":"closed"}${open?"":" (holidays aren't checked)"}.`}
+istHours();setInterval(istHours,60000);
 /* tabs: widgets load the first time a tab opens */
 const loaded={};
-function tab(t){if(!["analyze","watchlist","movers","guide"].includes(t))t="analyze";
+function tab(t){if(!["analyze","india","watchlist","movers","guide"].includes(t))t="analyze";
  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));
- ["analyze","watchlist","movers","guide"].forEach(x=>$("p-"+x).hidden=x!==t);document.body.classList.toggle("sub",t!=="analyze");
+ ["analyze","india","watchlist","movers","guide"].forEach(x=>$("p-"+x).hidden=x!==t);document.body.classList.toggle("sub",t!=="analyze");
  if(location.hash.slice(1)!==t)history.replaceState(null,"","#"+t);
- if(!loaded[t]){loaded[t]=1;if(t==="analyze")show(sym);if(t==="watchlist")drawW();if(t==="movers")widget("hot","hotlists",{dateRange:"1D",exchange:"US",showChart:true,width:"100%",height:620,showSymbolLogo:true,showFloatingTooltip:false,largeChartUrl:""})}}
+ if(!loaded[t]){loaded[t]=1;if(t==="analyze")show(sym);if(t==="watchlist")drawW();if(t==="india"){ishow(isym);idrawW();widget("i-hot","hotlists",{dateRange:"1D",exchange:"NSE",showChart:true,width:"100%",height:620,showSymbolLogo:true,showFloatingTooltip:false,largeChartUrl:""})}if(t==="movers")widget("hot","hotlists",{dateRange:"1D",exchange:"US",showChart:true,width:"100%",height:620,showSymbolLogo:true,showFloatingTooltip:false,largeChartUrl:""})}}
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.t)));
 addEventListener("hashchange",()=>tab(location.hash.slice(1)));
 tab(location.hash.slice(1));
