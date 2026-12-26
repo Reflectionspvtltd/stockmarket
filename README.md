@@ -14,7 +14,8 @@ A single-page stock research tool that runs as a Claude artifact.
 - Extra inputs: your notes, whether you hold it (shares, average price), budget, and a Trading 212 chart screenshot that Claude reads.
 - Live candle chart: a button opens the stock on TradingView (charts from other sites cannot be embedded in a Claude artifact). Upload a chart image and Claude assesses it. Optional 5-minute and daily candles drawn in the page from the Alpha Vantage connector. Trading 212's public API has no price history, so it can't supply candles.
 - Watchlist news: latest headlines per share with an Invest / Wait / Avoid indication, refreshed every 30 minutes while open.
-- Editable watchlist with volume spike alerts (a candle at 2x/3x/5x the 20-candle average) while the page is open.
+- Editable watchlist showing volume today and per 5-minute candle, with flashing alerts on huge buying or selling (2x/3x/5x the 20-candle average) while the page is open, plus a demo alert.
+- Pattern check: paste or upload a chart screenshot, circle the candles, and Claude explains the pattern and whether the share looks more likely to go up or down.
 - Most volatile US stocks today, with an intraday indication for each.
 
 Uses the artifact runtime's `sample` (Claude with web search and images) and `mcp` (Alpha Vantage) capabilities, so it only works inside Claude.
