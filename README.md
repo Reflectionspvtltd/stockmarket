@@ -1,5 +1,11 @@
 # Stock market tools
 
+## Public page (`index.html`)
+
+A static page for GitHub Pages: search a ticker for a TradingView candle chart, technical buy/sell rating, news, company profile and financials; an editable watchlist with a rating per share; and today's most volatile US stocks. Claude's analysis and volume alerts are marked as not available there yet; they need a server with a Claude API key.
+
+To publish: Settings, Pages, deploy from branch `main`, folder `/ (root)`.
+
 ## Share analyzer (`share-analyzer/index.html`)
 
 A single-page stock research tool that runs as a Claude artifact.
