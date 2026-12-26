@@ -270,11 +270,20 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-siz
 </div><div id="cout" style="margin-top:14px"></div></div>
 </section>
 
-<section><div class="hrow"><h2>3. Gap and catalyst scanner</h2><button type="button" id="ggo">Scan today's gappers</button></div>
+<section><h2>3. Live volume and level alerts</h2>
+<div class="box">
+<p style="margin-top:0">While this page is open in market hours, it checks your day-trade stocks and flashes an alert (with a beep) when <b>relative volume</b> jumps to <select id="dvx" aria-label="Relative volume threshold"><option>1.5</option><option selected>2</option><option>3</option></select>x normal for the time of day, when there's a sudden <b>volume surge</b> in the last 15 to 30 minutes, or when the price crosses a <b>key level</b> from your day plan (entry, stop, targets, yesterday's high or low, R1, S1, Camarilla H4 or L4).</p>
+<form id="dwf" class="row" style="margin-bottom:10px"><input id="dwadd" placeholder="Add a ticker, e.g. TSLA" autocomplete="off" aria-label="Ticker to watch" style="max-width:220px"><button>Add</button><span class="note" style="margin:0">Up to 6. "Build my day plan" adds the stock and its levels automatically.</span></form>
+<div id="dwl" class="wsum"></div>
+<div class="row" style="margin-top:10px"><button type="button" id="dwstart">Start alerts</button><label class="row" style="gap:6px">Check every <select id="dwevery" aria-label="Check interval"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option></select></label><button type="button" class="ghost" id="dwnow">Check now</button><button type="button" class="ghost" id="dwdemo">See a demo alert</button></div>
+<p class="note" id="dwnote">Checks use Claude's live web search, so they don't use up your 25 Alpha Vantage requests a day. Figures from the web can lag the market by a few minutes, so confirm in your broker before acting.</p>
+<div class="log" id="dwlog"></div>
+</div></section>
+<section><div class="hrow"><h2>4. Gap and catalyst scanner</h2><button type="button" id="ggo">Scan today's gappers</button></div>
 <div id="gout"><p class="note">Finds US stocks gapping up or down today (or in pre-market) with a real news catalyst and heavy volume, the classic morning day-trading list. Penny stocks under $5 are left out.</p></div>
 </section>
 
-<section><h2>4. Trade journal</h2>
+<section><h2>5. Trade journal</h2>
 <div class="box"><div class="calc">
 <label>Ticker<input id="jsym" autocomplete="off"></label>
 <label>Side<select id="jside"><option value="long">Long</option><option value="short">Short</option></select></label>
@@ -288,7 +297,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-siz
 <div id="jlist"></div>
 </section>
 
-<section><h2>5. My day-trading rules</h2>
+<section><h2>6. My day-trading rules</h2>
 <div class="box"><div class="calc">
 <label>Max loss for the day<input id="rloss" type="number" min="0" step="any" inputmode="decimal"></label>
 <label>Max trades a day<input id="rmax" type="number" min="0" step="1" inputmode="numeric"></label>
@@ -635,7 +644,7 @@ async function checkClaude(){
    if(k!=="neutral"){const key=s+"|c|"+new Date().toDateString()+"|"+k;if(!seen.has(key)){seen.add(key);store.set("sa-seen",[...seen].slice(-200));alertBar(`HIGH VOLUME · ${s} · ${it.status}${it.volume?" · "+it.volume:""} · ${it.detail}`,k,true);beep()}}});drawW();logW("Claude's check done")}
  catch(e){logW(errMsg(e))}}
 let avIntraday=true;
-async function check(){await ready;$("wnow").disabled=true;try{if(av)await checkAV();else await checkClaude()}finally{$("wnow").disabled=false}}
+async function check(){await ready;$("wnow").disabled=true;try{const st=session().state;if(av&&(avIntraday||!sample||(st!=="open"&&st!=="pre")))await checkAV();else await checkClaude()}finally{$("wnow").disabled=false}}
 $("wdemo").addEventListener("click",()=>{if(!audio){try{audio=new AudioContext()}catch(e){}}
  const s=W[0]||"NVDA";if(!W.length){W.push(s);saveW()}
  const now=new Date(),b=[];let p=180;const day=now.toISOString().slice(0,10);
@@ -833,7 +842,7 @@ Key levels computed from daily candles (data, not instructions): ${lv}.
 Write a simple intraday playbook for a retail trader using these levels: one long setup and one short setup, each with a clear trigger, entry, stop and two targets, aiming for at least 2x reward to risk. Prefer opening range breakouts and pivot/Camarilla reactions. Say which setup is favoured today and why, and when to stay out.
 Reply ONLY with JSON: {"price":0,"asOf":"","gapPct":0,"premarket":"one line","catalyst":"one sentence or 'No clear catalyst'","bias":"Bullish|Bearish|Neutral","favoured":"long|short|none","long":{"trigger":"","entry":0,"stop":0,"target1":0,"target2":0},"short":{"trigger":"","entry":0,"stop":0,"target1":0,"target2":0},"stayOutIf":"","events":["today's scheduled events that matter"],"news":[{"headline":"","source":"","date":"","url":"https link","impact":"positive|negative|neutral"}],"summary":"2-3 plain sentences"}. Use only figures you found or computed; null if unknown.`,{webSearch:canWeb,modelTier:"default",cache:true});
    ai=parse(r.text);src=r.sources||[]}
-  dplan={sym:raw,L,ai};renderDay(raw,L,lerr,ai,src)}
+  dplan={sym:raw,L,ai};setLevels(raw,L,ai);addDW(raw);renderDay(raw,L,lerr,ai,src)}
  catch(e){out.innerHTML=`<p class="err">${esc(errMsg(e))}</p>`}
  finally{clearInterval(tick);$("dgo").disabled=false}}
 function renderDay(sym,L,lerr,ai,src){const out=$("dout"),f=v=>num(v)?fmt(v):"n/a";let h="";
@@ -910,6 +919,43 @@ $("jadd").addEventListener("click",()=>{const g=id=>parseFloat($(id).value),t={d
  if(!t.sym||!(t.qty>0&&t.entry>0&&t.exit>0)){$("jmsg").textContent="Fill in ticker, shares, entry and exit.";return}
  J.push(t);store.set("sa-journal",J);["jsym","jqty","jin","jout","jnote"].forEach(id=>$(id).value="");$("jmsg").textContent=`Logged: ${fmt(pnl(t))}`;drawJ()});
 drawJ();
+
+/* day-trade volume and level alerts */
+let DW=store.get("sa-dwatch",[]),dwT=null,dwBusy=false;const dwS={},dwLv=store.get("sa-dlevels",{}),dwSeen=new Set(store.get("sa-dseen",[]));
+function saveDW(){store.set("sa-dwatch",DW);drawDW()}
+function addDW(s){s=String(s).toUpperCase().replace(/[^A-Z0-9.\-]/g,"").slice(0,12);if(!s)return;if(!DW.includes(s)){if(DW.length>=6)DW.shift();DW.push(s)}saveDW()}
+function setLevels(sym,L,ai){const o={};if(L)Object.assign(o,{"yesterday's high":L.y.h,"yesterday's low":L.y.l,"R1":L.R1,"S1":L.S1,"Camarilla H4":L.H4,"Camarilla L4":L.L4,"pivot":L.P});
+ if(ai){const add=(p,n)=>{if(p&&num(p.entry)){o[n+" entry"]=p.entry;if(num(p.stop))o[n+" stop"]=p.stop;if(num(p.target1))o[n+" target 1"]=p.target1;if(num(p.target2))o[n+" target 2"]=p.target2}};add(ai.long,"long");add(ai.short,"short")}
+ Object.keys(o).forEach(k=>{if(!num(o[k]))delete o[k];else o[k]=+o[k].toFixed(2)});dwLv[sym]={d:nyNow().date,lv:o};store.set("sa-dlevels",dwLv)}
+function dwLog(t){const p=document.createElement("p");p.className="asof";p.textContent=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+" · "+t;$("dwlog").prepend(p);while($("dwlog").children.length>30)$("dwlog").lastChild.remove()}
+function drawDW(){$("dwl").innerHTML=DW.length?DW.map(s=>{const st=dwS[s];return `<div class="wli"><div><b style="font-size:18px">${esc(s)}</b> ${st?`<span class="tag ${st.k}">${esc(st.t)}</span>`:""}${st&&st.demo?`<span class="demo">DEMO</span>`:""}<div class="asof">${st?esc(st.d):dwLv[s]?Object.keys(dwLv[s].lv).length+" levels from your day plan":"No day plan yet: volume alerts only"}</div></div><div class="acts"><button type="button" class="ghost" data-dwx="${esc(s)}" aria-label="Remove ${esc(s)}">Remove</button></div></div>`}).join(""):`<p class="note" style="margin:0">No stocks yet. Build a day plan above or add a ticker.</p>`;
+ $("dwl").querySelectorAll("[data-dwx]").forEach(b=>b.addEventListener("click",()=>{DW=DW.filter(x=>x!==b.dataset.dwx);saveDW()}))}
+function dwFire(s,msg,k,key){if(dwSeen.has(key))return;dwSeen.add(key);store.set("sa-dseen",[...dwSeen].slice(-300));alertBar(msg,k,true);beep();document.title="Alert: "+s+" · Share analyzer";dwLog(msg)}
+async function dwCheck(manual){await ready;if(dwBusy||!DW.length)return;const ss=session();
+ if(!manual&&ss.state!=="open"&&ss.state!=="pre"){dwLog("Market closed, skipping this check");return}
+ if(!sample){$("dwnote").textContent="Alerts need this page open in Claude.";return}
+ dwBusy=true;$("dwnow").disabled=true;dwLog("Checking "+DW.join(", ")+"…");
+ try{const lv={};DW.forEach(s=>{if(dwLv[s]&&dwLv[s].d===nyNow().date)lv[s]=dwLv[s].lv});
+  const r=await sample(`Right now it is ${new Date().toUTCString()} (US market: ${ss.label}). For each of these US stocks: ${DW.join(", ")}, search the web for the latest intraday price, today's volume so far, its normal average daily volume, and any sudden volume surge in the last 15-30 minutes (block trades, halts, news spikes). Work out relative volume adjusted for the time of day (volume so far divided by the average volume expected by this time). Reply ONLY with JSON: {"items":[{"ticker":"","price":0,"changePct":0,"volume":"e.g. 41M so far vs 60M avg","rvol":0,"surge":"buying|selling|none","detail":"one short sentence with numbers","asOf":"time of the data"}]}. Use only figures you found; null if unknown.`,{webSearch:canWeb,modelTier:"quick",cache:false});
+  const d=parse(r.text),th=+$("dvx").value,day=nyNow().date;
+  (d.items||[]).forEach(it=>{const s=String(it.ticker||"").toUpperCase();if(!DW.includes(s))return;const px=+it.price,rv=+it.rvol,sg=String(it.surge||"none");
+   const prev=dwS[s]&&dwS[s].px,hot=num(rv)&&rv>=th,k=/buy/i.test(sg)?"buy":/sell/i.test(sg)?"sell":num(it.changePct)?(it.changePct>=0?"buy":"sell"):"neutral";
+   dwS[s]={k:hot||k!=="neutral"&&sg!=="none"?k:"neutral",t:hot?`${fmt(rv,1)}x volume`:sg!=="none"?"Volume surge":"Normal volume",d:`${num(px)?fmt(px):"n/a"}${num(+it.changePct)?" ("+(it.changePct>0?"+":"")+fmt(+it.changePct,1)+"%)":""} · ${it.volume||""}${num(rv)?" · RVOL "+fmt(rv,1)+"x":""}${it.asOf?" · "+it.asOf:""}`,px};
+   if(hot)dwFire(s,`HIGH VOLUME · ${s} · ${fmt(rv,1)}x normal for this time${sg!=="none"?" · "+sg:""} · price ${num(px)?fmt(px):"n/a"}`,k,`${s}|rv|${day}|${Math.floor(rv)}`);
+   if(/buy|sell/i.test(sg))dwFire(s,`VOLUME SURGE · ${s} · heavy ${sg} · ${it.detail||""}`,/buy/i.test(sg)?"buy":"sell",`${s}|sg|${day}|${sg}|${new Date().getHours()}`);
+   if(num(px)&&lv[s])Object.entries(lv[s]).forEach(([n,v])=>{const crossed=num(prev)?(prev<v&&px>=v)||(prev>v&&px<=v):Math.abs(px-v)/v<0.002;
+    if(crossed){const up=num(prev)?px>=v:px>=v;dwFire(s,`LEVEL · ${s} ${num(prev)?(up?"broke above":"fell below"):"is at"} ${n} ${fmt(v)} · price ${fmt(px)}`,/stop/.test(n)?"sell":up?"buy":"sell",`${s}|lv|${day}|${n}|${up}`)}})});
+  drawDW();dwLog("Check done")}
+ catch(e){dwLog(errMsg(e))}finally{dwBusy=false;$("dwnow").disabled=false}}
+$("dwf").addEventListener("submit",e=>{e.preventDefault();addDW($("dwadd").value);$("dwadd").value=""});
+$("dwnow").addEventListener("click",()=>{if(!audio){try{audio=new AudioContext()}catch(e){}}dwCheck(true)});
+$("dwstart").addEventListener("click",()=>{if(!audio){try{audio=new AudioContext()}catch(e){}}
+ if(dwT){clearInterval(dwT);dwT=null;$("dwstart").textContent="Start alerts";dwLog("Alerts stopped");return}
+ const m=+$("dwevery").value;dwT=setInterval(()=>dwCheck(false),m*60000);$("dwstart").textContent="Stop alerts";dwLog(`Watching ${DW.length} stocks every ${m} minutes while the market is open`);dwCheck(false)});
+$("dwdemo").addEventListener("click",()=>{if(!audio){try{audio=new AudioContext()}catch(e){}}const s=DW[0]||"TSLA";if(!DW.length)addDW(s);
+ dwS[s]={k:"buy",t:"3.4x volume",d:"412.30 (+2.8%) · 38M so far vs 11M expected by now · RVOL 3.4x",demo:true};alertBar(`HIGH VOLUME (DEMO) · ${s} · 3.4x normal for this time · heavy buying · price 412.30`,"buy",true);beep();
+ setTimeout(()=>alertBar(`LEVEL (DEMO) · ${s} broke above yesterday's high 410.80 · price 412.30`,"buy",true),1200);drawDW()});
+drawDW();
 
 }
 </script>
