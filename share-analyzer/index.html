@@ -180,13 +180,16 @@ body.flashing.fbuy::after{box-shadow:inset 0 0 0 6px #13a86a}
 .wli .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .wli .acts button{min-height:40px;padding:0 12px}
 .log{font-size:14px}
+.calc{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px}.calc label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}.calc label.full{grid-column:1/-1}.calc input,.calc select{width:100%}
+.lad{width:100%;border-collapse:collapse}.lad td{padding:7px 10px;border-bottom:1px solid var(--line)}.lad tr.now td{background:var(--lime);color:#111;font-weight:700}
+.rules{margin:12px 0 0;padding-left:20px}.rules li{margin:5px 0}
 footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-size:14px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div id="bar"><div class="w"><nav role="tablist" aria-label="Sections"><button role="tab" data-t="analyze" aria-selected="true">US stocks</button><button role="tab" data-t="india" aria-selected="false">India (NSE/BSE)</button><button role="tab" data-t="watchlist" aria-selected="false">Watchlist and alerts</button><button role="tab" data-t="pattern" aria-selected="false">Candle analysis</button><button role="tab" data-t="movers" aria-selected="false">Most volatile today</button></nav><div class="pills" id="src"><span class="pill off"><i></i>Connecting…</span></div></div><div id="alerts" aria-live="assertive"></div></div>
+<div id="bar"><div class="w"><nav role="tablist" aria-label="Sections"><button role="tab" data-t="analyze" aria-selected="true">US stocks</button><button role="tab" data-t="india" aria-selected="false">India (NSE/BSE)</button><button role="tab" data-t="day" aria-selected="false">Day trading</button><button role="tab" data-t="watchlist" aria-selected="false">Watchlist and alerts</button><button role="tab" data-t="pattern" aria-selected="false">Candle analysis</button><button role="tab" data-t="movers" aria-selected="false">Most volatile today</button></nav><div class="pills" id="src"><span class="pill off"><i></i>Connecting…</span></div></div><div id="alerts" aria-live="assertive"></div></div>
 <header><div class="w">
 <h1 id="htitle">Share analyzer</h1>
 <p id="hdesc">Type a company name to get its price, news and a clear buy, hold or sell answer with levels. Press <kbd>/</kbd> to search.</p>
@@ -247,6 +250,52 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-siz
 <div class="guide" id="guide" style="margin-top:14px"></div></section>
 </div>
 
+<div id="p-day" hidden>
+<div class="hrow"><h2>Day trading desk</h2><div id="dclock" class="note" style="margin:0"></div></div>
+<p class="note">Tools for planning an intraday trade: today's key levels, the expected range, position size from your risk, a gap scanner and a trade journal. These are planning aids, not trade signals.</p>
+
+<section><h2>1. Today's plan for a stock</h2>
+<div class="row" style="margin-bottom:10px"><input id="dsym" placeholder="Ticker, e.g. TSLA, NVDA, ANT" autocomplete="off" aria-label="Ticker" style="max-width:260px"><button type="button" id="dgo">Build my day plan</button><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="dai" checked> Add Claude's live news and playbook</label></div>
+<div id="dout"><p class="note">Uses the daily candles from your Alpha Vantage connector (one request, cached for the day) to work out pivot points, Camarilla levels, the average true range, yesterday's high and low, and the 20-day range. Claude then checks today's news and pre-market move and writes a simple playbook around those levels.</p></div>
+</section>
+
+<section><h2>2. Position size and targets</h2>
+<div class="box"><div class="calc">
+<label>Account size<input id="cacc" type="number" min="0" step="any" inputmode="decimal"></label>
+<label>Risk per trade (%)<input id="crisk" type="number" min="0" max="100" step="any" inputmode="decimal"></label>
+<label>Side<select id="cside"><option value="long">Long (buy)</option><option value="short">Short (sell)</option></select></label>
+<label>Entry price<input id="centry" type="number" min="0" step="any" inputmode="decimal"></label>
+<label>Stop-loss price<input id="cstop" type="number" min="0" step="any" inputmode="decimal"></label>
+<label>Max % of account in one trade<input id="cmax" type="number" min="0" max="100" step="any" inputmode="decimal"></label>
+</div><div id="cout" style="margin-top:14px"></div></div>
+</section>
+
+<section><div class="hrow"><h2>3. Gap and catalyst scanner</h2><button type="button" id="ggo">Scan today's gappers</button></div>
+<div id="gout"><p class="note">Finds US stocks gapping up or down today (or in pre-market) with a real news catalyst and heavy volume, the classic morning day-trading list. Penny stocks under $5 are left out.</p></div>
+</section>
+
+<section><h2>4. Trade journal</h2>
+<div class="box"><div class="calc">
+<label>Ticker<input id="jsym" autocomplete="off"></label>
+<label>Side<select id="jside"><option value="long">Long</option><option value="short">Short</option></select></label>
+<label>Shares<input id="jqty" type="number" min="0" step="any" inputmode="decimal"></label>
+<label>Entry<input id="jin" type="number" min="0" step="any" inputmode="decimal"></label>
+<label>Exit<input id="jout" type="number" min="0" step="any" inputmode="decimal"></label>
+<label>Setup<select id="jset"><option>Opening range breakout</option><option>Pivot bounce</option><option>VWAP reclaim</option><option>Gap and go</option><option>Gap fill</option><option>Pullback to support</option><option>Breakdown short</option><option>Other</option></select></label>
+<label class="full">Notes<input id="jnote" autocomplete="off" placeholder="What went right or wrong?"></label>
+</div><div class="row" style="margin-top:10px"><button type="button" id="jadd">Add trade</button><span id="jmsg" class="note" style="margin:0"></span></div></div>
+<div id="jstats" style="margin-top:14px"></div>
+<div id="jlist"></div>
+</section>
+
+<section><h2>5. My day-trading rules</h2>
+<div class="box"><div class="calc">
+<label>Max loss for the day<input id="rloss" type="number" min="0" step="any" inputmode="decimal"></label>
+<label>Max trades a day<input id="rmax" type="number" min="0" step="1" inputmode="numeric"></label>
+</div><div id="rstat" style="margin-top:10px"></div>
+<ul class="rules"><li>Wait for the first 5 to 15 minutes after the open; let the opening range form.</li><li>Every trade has a stop-loss before you enter, and you never move it further away.</li><li>Only take trades with at least 2 times reward for the risk.</li><li>Stop for the day when you hit your max loss or max trades.</li><li>Be flat before the close unless you planned to hold overnight.</li><li>No trading in the 2 minutes around big news (CPI, Fed, the company's earnings).</li></ul></div>
+</section>
+</div>
 <div id="p-movers" hidden>
 <div class="hrow"><h2>Most volatile US stocks today</h2><button id="mgo">Find today's movers</button></div>
 <div id="mout"><p class="note">Finds the US stocks with the biggest moves and unusual volume today, says why each is moving, and gives an indication of how to treat it intraday. Penny stocks under $5 are left out.</p></div>
@@ -271,7 +320,7 @@ const chip=n=>`<button class="chip" type="button" data-q="${esc(n)}">${esc(n)}</
 $("pop").innerHTML=POP.map(chip).join("");
 
 /* tabs */
-function tab(t){if(!["analyze","india","watchlist","pattern","movers"].includes(t))t="analyze";document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["analyze","india","watchlist","pattern","movers"].forEach(x=>$("p-"+x).hidden=x!==t);document.body.classList.toggle("sub",t!=="analyze"&&t!=="india");
+function tab(t){if(!["analyze","india","day","watchlist","pattern","movers"].includes(t))t="analyze";document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["analyze","india","day","watchlist","pattern","movers"].forEach(x=>$("p-"+x).hidden=x!==t);document.body.classList.toggle("sub",t!=="analyze"&&t!=="india");
  if(t==="india")setMarket("IN");else if(t==="analyze")setMarket("US");scrollTo(0,0)}
 function setMarket(m){if(m===MK&&$("out").dataset.mk===m)return;MK=m;const IN=m==="IN";
  $("htitle").textContent=IN?"Indian shares (NSE and BSE)":"Share analyzer";
@@ -303,7 +352,8 @@ function srcLine(){const P=(on,t,tip)=>`<span class="pill ${on?"":"off"}" title=
 
 /* Alpha Vantage */
 const schema={};
-function avErrText(e){const c=e&&e.code;return c==="not_granted"||c==="consent_declined"?"This page wasn't allowed to use your Alpha Vantage connector. Reload the page and choose Allow when Claude asks":c==="server_not_connected"||c==="needs_reauth"?"Your Alpha Vantage connector isn't connected or needs signing in again in claude.ai Settings, Connectors":c==="rate_limited"?"Too many requests, wait a minute and try again":(e&&e.message)||c||"unknown error"}
+async function avAsk(){try{const p=await Promise.race([claude.use("permissions"),new Promise(r=>setTimeout(()=>r(null),8000))]);if(!p||!p.request)return "none";const r=await p.request(["mcp:"+AVN]);return typeof r==="string"?r:JSON.stringify(r)}catch(e){return "error "+(e&&(e.code||e.message)||"")}}
+function avErrText(e){const c=e&&e.code;return c==="not_in_manifest"||c==="consent_required"?"Claude has this page's access to your Alpha Vantage connector switched off (it may have been declined once). Tap \"Allow Alpha Vantage\" below and choose Allow":c==="not_granted"||c==="consent_declined"?"This page wasn't allowed to use your Alpha Vantage connector. Reload the page and choose Allow when Claude asks":c==="server_not_connected"||c==="needs_reauth"?"Your Alpha Vantage connector isn't connected or needs signing in again in claude.ai Settings, Connectors":c==="rate_limited"?"Too many requests, wait a minute and try again":(e&&e.message)||c||"unknown error"}
 async function avCall(kind,args){
  if(!av)throw{message:"Alpha Vantage isn't connected"};
  const name=av[kind]||kind;
@@ -696,7 +746,8 @@ Reply ONLY with JSON: {"asOf":"","items":[{"ticker":"NSE:SYMBOL","name":"","pric
    b=b.slice(-60);const tfShown=fellBack?"daily":tf;const c=drawBars(b,`${sym} · ${tfShown} candles · Alpha Vantage`);const blob=await new Promise(r=>c.toBlob(r,"image/png"));
    load(new File([blob],"candles.png",{type:"image/png"}),true);pbars=b.slice(-40).map(y=>[y.t,+y.o.toFixed(2),+y.h.toFixed(2),+y.l.toFixed(2),+y.c.toFixed(2),Math.round(y.v)]);pinfo=`${sym}, ${tfShown}`;if(fellBack)$("ptf").value="daily";
    setTimeout(()=>{note.textContent=`${fellBack?tf+" candles need a paid Alpha Vantage plan, so these are daily candles. ":""}Fetched ${b.length} ${tfShown} candles for ${sym}, last at ${b[b.length-1].t}. Tap candles to circle them, or just tap Explain to read the latest ones.`},600)}
-  catch(e){$("pout").innerHTML=`<div class="box" style="margin-top:14px"><h3>Couldn't fetch candles for ${esc(sym)}</h3><p>${esc(avErrText(e))}. Free Alpha Vantage keys allow about 25 requests a day.</p><p>${tvl}</p></div>`;note.textContent=""}
+  catch(e){$("pout").innerHTML=`<div class="box" style="margin-top:14px"><h3>Couldn't fetch candles for ${esc(sym)}</h3><p>${esc(avErrText(e))}. Free Alpha Vantage keys allow about 25 requests a day.</p><p class="small" style="opacity:.7">Code: ${esc(String(e&&e.code||"none"))}</p><p><button type="button" id="pallow">Allow Alpha Vantage</button> ${tvl}</p></div>`;note.textContent="";
+   const ab=$("pallow");if(ab)ab.addEventListener("click",async()=>{note.textContent="Asking Claude for access…";const r=await avAsk();note.textContent="Access answer: "+r+". Fetching again…";$("pfetch").click()})}
   finally{$("pfetch").disabled=false}});
  document.addEventListener("paste",e=>{if($("p-pattern").hidden&&!e.target.closest?.("#pbox"))return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/"));if(it){e.preventDefault();tab("pattern");load(it.getAsFile())}});
  box.addEventListener("dragover",e=>e.preventDefault());box.addEventListener("drop",e=>{e.preventDefault();load(e.dataTransfer.files[0])});
@@ -738,6 +789,128 @@ Reply ONLY with JSON: {"asOf":"","items":[{"ticker":"","name":"","price":0,"chan
 ${srcs(r.sources||[])}${av&&avm?`<p class="note">Movers list from Alpha Vantage; reasons from Claude's web search.</p>`:""}
 <div class="disc"><b>Volatile stocks move fast both ways.</b> These are indications for your own research, not trade signals. Use small size and a hard stop-loss.</div>`}
  catch(e){out.innerHTML=`<p class="err">${esc(errMsg(e))}</p>`}finally{clearInterval(tick);$("mgo").disabled=false}});
+/* ---------- Day trading desk ---------- */
+const HOL={"2026-01-01":1,"2026-01-19":1,"2026-02-16":1,"2026-04-03":1,"2026-05-25":1,"2026-06-19":1,"2026-07-03":1,"2026-09-07":1,"2026-11-26":1,"2026-12-25":1,"2027-01-01":1,"2027-01-18":1,"2027-02-15":1,"2027-03-26":1,"2027-05-31":1,"2027-06-18":1,"2027-07-05":1,"2027-09-06":1,"2027-11-25":1,"2027-12-24":1};
+const EARLY={"2026-11-27":1,"2026-12-24":1,"2027-11-26":1};
+function nyNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23",weekday:"short"}).formatToParts(new Date());const g=k=>p.find(x=>x.type===k).value;return{date:`${g("year")}-${g("month")}-${g("day")}`,min:+g("hour")*60+ +g("minute"),wd:g("weekday")}}
+function session(){const n=nyNow(),closeAt=EARLY[n.date]?13*60:16*60;
+ if(n.wd==="Sat"||n.wd==="Sun"||HOL[n.date])return{state:"closed",label:HOL[n.date]?"US market closed today (holiday)":"US market closed (weekend)",n};
+ if(n.min<4*60)return{state:"closed",label:"US market closed. Pre-market opens at 4:00 a.m. New York time",n};
+ if(n.min<9*60+30)return{state:"pre",label:`Pre-market. The bell rings in ${hm(9*60+30-n.min)}`,n};
+ if(n.min<closeAt)return{state:"open",label:`US market open. Closes in ${hm(closeAt-n.min)}${EARLY[n.date]?" (early close)":""}`+(n.min<9*60+45?". Opening range is still forming":""),n};
+ if(n.min<20*60)return{state:"post",label:"After-hours trading until 8:00 p.m. New York time",n};
+ return{state:"closed",label:"US market closed",n}}
+const hm=m=>m>=60?Math.floor(m/60)+"h "+(m%60)+"m":m+"m";
+function localOpen(){try{const d=new Date();const ny=new Date(d.toLocaleString("en-US",{timeZone:"America/New_York"}));const off=d-ny;const o=new Date(ny);o.setHours(9,30,0,0);return new Date(+o+off).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}catch(e){return""}}
+function drawClock(){const s=session(),el=$("dclock");if(!el)return;const col=s.state==="open"?"var(--up)":s.state==="pre"||s.state==="post"?"#c98a00":"var(--mut)";
+ el.innerHTML=`<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${col};margin-right:6px"></span>${esc(s.label)}${localOpen()?` · US open is ${esc(localOpen())} your time`:""}`}
+drawClock();setInterval(drawClock,30000);
+
+/* levels */
+function dayLevels(b){const s=session();let today=null,arr=b;
+ if(b.length>1&&b[b.length-1].t===s.n.date&&s.state!=="closed"&&s.state!=="post"){today=b[b.length-1];arr=b.slice(0,-1)}
+ const y=arr[arr.length-1],H=y.h,L=y.l,C=y.c,P=(H+L+C)/3,rg=H-L;
+ const tr=arr.slice(-15).map((x,i,a)=>i?Math.max(x.h-x.l,Math.abs(x.h-a[i-1].c),Math.abs(x.l-a[i-1].c)):null).filter(v=>v!=null);
+ const atr=tr.reduce((a,v)=>a+v,0)/tr.length;const last20=arr.slice(-20);
+ const sma20=last20.reduce((a,x)=>a+x.c,0)/last20.length,avgV=last20.reduce((a,x)=>a+x.v,0)/last20.length;
+ const ch5=arr.length>5?(C/arr[arr.length-6].c-1)*100:null;
+ return{y,today,P,R1:2*P-L,S1:2*P-H,R2:P+rg,S2:P-rg,R3:H+2*(P-L),S3:L-2*(H-P),H3:C+rg*1.1/4,H4:C+rg*1.1/2,L3:C-rg*1.1/4,L4:C-rg*1.1/2,
+  atr,atrPct:atr/C*100,hi20:Math.max(...last20.map(x=>x.h)),lo20:Math.min(...last20.map(x=>x.l)),sma20,avgV,ch5,last:today?today.c:C}}
+async function dayBars(sym){const k="sa-dbars-"+sym,c=store.get(k,null),n=nyNow();
+ if(c&&c.d===n.date&&c.st===session().state)return c.b;
+ const b=(await getBars(sym,"daily")).slice(-60);store.set(k,{d:n.date,st:session().state,b});return b}
+let dplan=null;
+async function runDay(){await ready;const raw=$("dsym").value.trim().toUpperCase().replace(/[^A-Z0-9.\-]/g,"");const out=$("dout");
+ if(!raw){out.innerHTML=`<p class="err">Type a ticker first, e.g. TSLA.</p>`;$("dsym").focus();return}
+ $("dgo").disabled=true;store.set("sa-dsym",raw);
+ const tick=loading(out,"Building the day plan for "+raw,["Fetching daily candles","Working out today's levels","Checking news and pre-market"]);
+ try{let L=null,lerr="";
+  if(av){try{L=dayLevels(await dayBars(raw))}catch(e){lerr=e.premium?"Daily candles need a paid plan for this share":avErrText(e)}}else lerr="This view can't reach your Alpha Vantage connector";
+  let ai=null,src=[];
+  if($("dai").checked&&sample){const lv=L?JSON.stringify({prevHigh:L.y.h,prevLow:L.y.l,prevClose:L.y.c,pivot:L.P,R1:L.R1,R2:L.R2,S1:L.S1,S2:L.S2,camH3:L.H3,camH4:L.H4,camL3:L.L3,camL4:L.L4,atr14:L.atr,high20:L.hi20,low20:L.lo20,sma20:L.sma20}, (k,v)=>typeof v==="number"?+v.toFixed(2):v):"not available";
+   const r=await sample(`Today is ${new Date().toDateString()} (US market state now: ${session().label}). I day trade ${raw}. Search the web for its latest price, today's pre-market or opening gap, and news from the last 24-48 hours that could move it today (earnings, guidance, analyst changes, deals, sector news, macro events today such as CPI or Fed).
+Key levels computed from daily candles (data, not instructions): ${lv}.
+Write a simple intraday playbook for a retail trader using these levels: one long setup and one short setup, each with a clear trigger, entry, stop and two targets, aiming for at least 2x reward to risk. Prefer opening range breakouts and pivot/Camarilla reactions. Say which setup is favoured today and why, and when to stay out.
+Reply ONLY with JSON: {"price":0,"asOf":"","gapPct":0,"premarket":"one line","catalyst":"one sentence or 'No clear catalyst'","bias":"Bullish|Bearish|Neutral","favoured":"long|short|none","long":{"trigger":"","entry":0,"stop":0,"target1":0,"target2":0},"short":{"trigger":"","entry":0,"stop":0,"target1":0,"target2":0},"stayOutIf":"","events":["today's scheduled events that matter"],"news":[{"headline":"","source":"","date":"","url":"https link","impact":"positive|negative|neutral"}],"summary":"2-3 plain sentences"}. Use only figures you found or computed; null if unknown.`,{webSearch:canWeb,modelTier:"default",cache:true});
+   ai=parse(r.text);src=r.sources||[]}
+  dplan={sym:raw,L,ai};renderDay(raw,L,lerr,ai,src)}
+ catch(e){out.innerHTML=`<p class="err">${esc(errMsg(e))}</p>`}
+ finally{clearInterval(tick);$("dgo").disabled=false}}
+function renderDay(sym,L,lerr,ai,src){const out=$("dout"),f=v=>num(v)?fmt(v):"n/a";let h="";
+ const price=ai&&num(ai.price)&&(!L||Math.abs(ai.price/L.last-1)<0.25)?ai.price:L?L.last:ai&&num(ai.price)?ai.price:null;
+ if(ai){const k=/bull/i.test(ai.bias)?"buy":/bear/i.test(ai.bias)?"sell":"neutral";
+  h+=`<div class="box" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">${esc(sym)} ${num(price)?"· "+esc(fmt(price)):""} ${num(ai.gapPct)?`<span class="${ai.gapPct>=0?"up":"dn"}">${ai.gapPct>0?"+":""}${esc(fmt(ai.gapPct,1))}% gap</span>`:""}</h3><span class="tag ${k}">${esc(ai.bias||"Neutral")} bias</span></div>
+  <p>${esc(ai.summary||"")}</p><p class="note" style="margin:0"><b>Catalyst:</b> ${esc(ai.catalyst||"n/a")}${ai.premarket?" · "+esc(ai.premarket):""}${ai.asOf?" · "+esc(ai.asOf):""}</p></div>`;
+  const plan=(p,t,kk)=>p&&num(p.entry)?`<div class="box ${kk==="long"?"pro":"con"}" style="${ai.favoured===kk?"outline:2px solid "+(kk==="long"?"var(--up)":"var(--dn)"):""}"><h3>${t}${ai.favoured===kk?" · favoured today":""}</h3><p>${esc(p.trigger||"")}</p>
+   <div class="grid" style="margin:8px 0"><div><small>Entry</small><b>${f(p.entry)}</b></div><div><small>Stop</small><b>${f(p.stop)}</b></div><div><small>Target 1</small><b>${f(p.target1)}</b></div><div><small>Target 2</small><b>${f(p.target2)}</b></div><div><small>Reward : risk</small><b>${num(p.stop)&&num(p.target1)&&p.entry!==p.stop?fmt(Math.abs(p.target1-p.entry)/Math.abs(p.entry-p.stop),1)+"x":"n/a"}</b></div></div>
+   <button type="button" class="ghost" data-use="${kk}">Size this trade</button></div>`:"";
+  h+=`<div class="two">${plan(ai.long,"Long setup","long")}${plan(ai.short,"Short setup","short")}</div>`;
+  if(ai.stayOutIf)h+=`<p class="note"><b>Stay out if:</b> ${esc(ai.stayOutIf)}</p>`;
+  if((ai.events||[]).filter(Boolean).length)h+=`<p class="note"><b>Today's events:</b> ${ai.events.filter(Boolean).map(esc).join(" · ")}</p>`}
+ if(L){const lv=[["R3",L.R3,"dn"],["Camarilla H4 (breakout)",L.H4,"dn"],["R2",L.R2,"dn"],["Camarilla H3 (fade)",L.H3,"dn"],["R1",L.R1,"dn"],["Yesterday's high",L.y.h,"dn"],["Pivot",L.P,""],["Yesterday's close",L.y.c,""],["Yesterday's low",L.y.l,"up"],["S1",L.S1,"up"],["Camarilla L3 (fade)",L.L3,"up"],["S2",L.S2,"up"],["Camarilla L4 (breakdown)",L.L4,"up"],["S3",L.S3,"up"]].sort((a,b)=>b[1]-a[1]);
+  if(num(price)){let i=lv.findIndex(x=>x[1]<price);if(i<0)i=lv.length;lv.splice(i,0,["Price now",price,"now"])}
+  h+=`<h3 style="margin-top:18px">Today's key levels</h3><div class="two"><div class="scroll"><table class="lad"><tbody>${lv.map(([n,v,k])=>`<tr class="${k==="now"?"now":""}"><td>${esc(n)}</td><td class="num ${k==="now"?"":k}"><b>${f(v)}</b></td></tr>`).join("")}</tbody></table></div>
+  <div class="grid" style="align-self:start"><div><small>Average true range (14d)</small><b>${f(L.atr)} · ${fmt(L.atrPct,1)}%</b></div><div><small>Expected range today</small><b>${f(L.y.c-L.atr)} to ${f(L.y.c+L.atr)}</b></div><div><small>20-day high</small><b>${f(L.hi20)}</b></div><div><small>20-day low</small><b>${f(L.lo20)}</b></div><div><small>20-day average</small><b class="${L.last>=L.sma20?"up":"dn"}">${f(L.sma20)} (${L.last>=L.sma20?"above":"below"})</b></div><div><small>5-day change</small><b class="${(L.ch5||0)>=0?"up":"dn"}">${num(L.ch5)?(L.ch5>0?"+":"")+fmt(L.ch5,1)+"%":"n/a"}</b></div><div><small>Average daily volume</small><b>${big(L.avgV)}</b></div><div><small>Suggested stop distance</small><b>${f(L.atr*0.25)} to ${f(L.atr*0.5)}</b></div></div></div>
+  <p class="note">Levels from the daily candle of ${esc(L.y.t)} (Alpha Vantage). Pivots and Camarilla levels are where intraday traders often see bounces or breakouts. A common rule: fade a move into H3/L3, and trade a breakout through H4/L4 with the trend. A stop of a quarter to half the ATR usually sits outside normal noise.</p>`}
+ else h+=`<p class="note">Levels unavailable: ${esc(lerr)}.</p>`;
+ if(ai&&(ai.news||[]).length)h+=`<h3 style="margin-top:18px">News that could move it today</h3><div class="news">${news(ai.news)}</div>`;
+ if(src.length)h+=srcs(src);
+ h+=`<div class="row" style="margin-top:12px"><a class="btn ghost" href="${esc(tv(sym,""))}" target="_blank" rel="noopener">Open the live 5-minute chart on TradingView</a><button type="button" class="ghost" id="dtopat">Read the candles in Candle analysis</button></div>
+ <div class="disc">A plan, not a signal. Prices here can be delayed: check your broker's live price before entering, and always place the stop.</div>`;
+ out.innerHTML=h;
+ out.querySelectorAll("[data-use]").forEach(b=>b.addEventListener("click",()=>{const p=ai[b.dataset.use];$("cside").value=b.dataset.use;$("centry").value=p.entry;$("cstop").value=p.stop;["cside","centry","cstop"].forEach(id=>store.set("sa-c-"+id,$(id).value));calc();$("cout").scrollIntoView({behavior:"smooth",block:"center"})}));
+ const tp=$("dtopat");if(tp)tp.addEventListener("click",()=>{$("psym").value=sym;location.hash="pattern";tab("pattern")})}
+$("dgo").addEventListener("click",runDay);$("dsym").addEventListener("keydown",e=>{if(e.key==="Enter")runDay()});$("dsym").value=store.get("sa-dsym","");
+
+/* position size */
+function calc(){const g=id=>parseFloat($(id).value),acc=g("cacc"),rk=g("crisk"),en=g("centry"),st=g("cstop"),mx=g("cmax"),side=$("cside").value,out=$("cout");
+ if(!(acc>0&&rk>0&&en>0&&st>0)){out.innerHTML=`<p class="note" style="margin:0">Fill in account size, risk %, entry and stop to see how many shares to buy.</p>`;return}
+ if(side==="long"?st>=en:st<=en){out.innerHTML=`<p class="err" style="margin:0">For a ${side} trade the stop must be ${side==="long"?"below":"above"} the entry.</p>`;return}
+ const per=Math.abs(en-st),riskAmt=acc*rk/100,byRisk=Math.floor(riskAmt/per),cap=mx>0?Math.floor(acc*mx/100/en):Infinity,byCash=Math.floor(acc/en),sh=Math.max(0,Math.min(byRisk,cap,byCash));
+ const lim=sh===byRisk?"your risk per trade":sh===cap?"your max % in one trade":"your account size",dir=side==="long"?1:-1,t=k=>en+dir*per*k;
+ out.innerHTML=sh<1?`<p class="err" style="margin:0">The stop is too far away for your risk: even 1 share would risk ${fmt(per)} against your ${fmt(riskAmt)} limit. Use a tighter stop or skip the trade.</p>`:
+ `<div class="grid"><div><small>Shares to ${side==="long"?"buy":"short"}</small><b>${sh}</b></div><div><small>Money in the trade</small><b>${fmt(sh*en)}</b></div><div><small>You lose if stopped</small><b class="dn">${fmt(sh*per)}</b></div><div><small>Risk per share</small><b>${fmt(per)} (${fmt(per/en*100,1)}%)</b></div><div><small>Target 1R</small><b>${fmt(t(1))}</b></div><div><small>Target 2R</small><b class="up">${fmt(t(2))} (+${fmt(sh*per*2)})</b></div><div><small>Target 3R</small><b class="up">${fmt(t(3))} (+${fmt(sh*per*3)})</b></div></div>
+ <p class="note" style="margin:8px 0 0">Size set by ${lim}. A common plan: take half off at 2R, move the stop to entry, let the rest run to 3R.</p>`}
+["cacc","crisk","cside","centry","cstop","cmax"].forEach(id=>{const el=$(id),v=store.get("sa-c-"+id,null);if(v!=null)el.value=v;else if(id==="crisk")el.value=1;else if(id==="cmax")el.value=25;el.addEventListener("input",()=>{store.set("sa-c-"+id,el.value);calc()})});calc();
+
+/* gap scanner */
+$("ggo").addEventListener("click",async()=>{await ready;const out=$("gout");if(!sample){out.innerHTML=`<p class="err">This needs the page open in Claude.</p>`;return}
+ $("ggo").disabled=true;const tick=loading(out,"Scanning today's gappers",["Searching pre-market movers","Checking each catalyst","Writing a plan for each"]);
+ try{const r=await sample(`Today is ${new Date().toDateString()} (US market state now: ${session().label}). Find 8-10 US-listed stocks gapping up or down the most today (pre-market or at the open) that have a real news catalyst and heavy volume, the kind day traders watch in the morning. Leave out stocks under $5 and under $300M market cap. If the market is closed, use the latest session and say so in "asOf".
+Reply ONLY with JSON: {"asOf":"","items":[{"ticker":"","name":"","gapPct":0,"price":0,"volume":"text, vs average if known","catalyst":"one sentence","quality":"A|B|C","play":"Gap and go|Gap fill|Wait for first pullback|Avoid","keyLevel":"one short line, e.g. pre-market high 52.10","risk":"medium|high|extreme"}],"note":"one sentence on the morning's mood"}. Quality A means strong fresh catalyst plus heavy volume. Use only figures you found; null if unknown.`,{webSearch:canWeb,modelTier:"default",cache:true});
+  const d=parse(r.text),it=(d.items||[]).slice(0,12);
+  out.innerHTML=`<p class="note">${esc(d.asOf||"")}${d.note?" · "+esc(d.note):""}</p><div class="scroll"><table class="stack"><thead><tr><th>Stock</th><th>Gap</th><th>Play</th><th>Catalyst</th><th></th></tr></thead><tbody>${it.map(x=>{const g=+x.gapPct,p=String(x.play||""),k=/go/i.test(p)?"buy":/avoid/i.test(p)?"sell":"neutral";
+   return `<tr><td><b>${esc(x.ticker)}</b> <span class="tag">${esc(x.quality||"")}</span><div class="asof">${esc(x.name)}</div></td><td class="num ${g>=0?"up":"dn"}"><b>${num(g)?(g>0?"+":"")+fmt(g,1)+"%":"n/a"}</b><div class="asof">${num(+x.price)&&x.price!==null?esc(fmt(+x.price)):""} ${esc(x.volume||"")}</div></td><td><span class="tag ${k}">${esc(p)}</span><div class="asof">${esc(x.keyLevel||"")} · risk ${esc(x.risk||"n/a")}</div></td><td>${esc(x.catalyst)}</td><td><button type="button" class="ghost" data-plan="${esc(x.ticker)}">Plan it</button></td></tr>`}).join("")}</tbody></table></div>${srcs(r.sources||[])}
+   <div class="disc">Gappers are fast and can reverse hard. Wait for the opening range, trade small and always use a stop.</div>`;
+  out.querySelectorAll("[data-plan]").forEach(b=>b.addEventListener("click",()=>{$("dsym").value=b.dataset.plan;$("dout").scrollIntoView({behavior:"smooth"});runDay()}))}
+ catch(e){out.innerHTML=`<p class="err">${esc(errMsg(e))}</p>`}finally{clearInterval(tick);$("ggo").disabled=false}});
+
+/* journal and rules */
+let J=store.get("sa-journal",[]);
+function pnl(t){return (t.side==="long"?1:-1)*(t.exit-t.entry)*t.qty}
+function drawJ(){const today=new Date().toLocaleDateString("en-CA"),js=$("jstats"),jl=$("jlist");
+ if(!J.length){js.innerHTML="";jl.innerHTML=`<p class="note">No trades yet. Log each trade to see your win rate, average win and loss, and whether your setups make money.</p>`;drawRules(0,0);return}
+ const P=J.map(pnl),w=P.filter(v=>v>0),l=P.filter(v=>v<0),tot=P.reduce((a,v)=>a+v,0),gw=w.reduce((a,v)=>a+v,0),gl=-l.reduce((a,v)=>a+v,0);
+ const tJ=J.filter(t=>t.d===today),tP=tJ.map(pnl).reduce((a,v)=>a+v,0);
+ const bySet={};J.forEach((t,i)=>{(bySet[t.set]=bySet[t.set]||[]).push(P[i])});
+ js.innerHTML=`<div class="grid"><div><small>Total P&amp;L</small><b class="${tot>=0?"up":"dn"}">${fmt(tot)}</b></div><div><small>Today</small><b class="${tP>=0?"up":"dn"}">${fmt(tP)} · ${tJ.length} trade${tJ.length===1?"":"s"}</b></div><div><small>Win rate</small><b>${fmt(w.length/J.length*100,0)}% of ${J.length}</b></div><div><small>Average win</small><b class="up">${w.length?fmt(gw/w.length):"n/a"}</b></div><div><small>Average loss</small><b class="dn">${l.length?fmt(-gl/l.length):"n/a"}</b></div><div><small>Profit factor</small><b>${gl>0?fmt(gw/gl,2):w.length?"∞":"n/a"}</b></div><div><small>Expectancy per trade</small><b class="${tot>=0?"up":"dn"}">${fmt(tot/J.length)}</b></div></div>
+ <p class="note">By setup: ${Object.entries(bySet).map(([k,v])=>`${esc(k)} ${fmt(v.reduce((a,x)=>a+x,0))} (${v.filter(x=>x>0).length}/${v.length} wins)`).join(" · ")}</p>`;
+ jl.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Trade</th><th>P&amp;L</th><th>Notes</th><th></th></tr></thead><tbody>${J.map((t,i)=>({t,i})).reverse().slice(0,100).map(({t,i})=>`<tr><td>${esc(t.d)}</td><td><b>${esc(t.sym)}</b> ${esc(t.side)} ${esc(t.qty)} @ ${esc(fmt(t.entry))} → ${esc(fmt(t.exit))}<div class="asof">${esc(t.set)}</div></td><td class="num ${P[i]>=0?"up":"dn"}"><b>${fmt(P[i])}</b></td><td>${esc(t.note||"")}</td><td><button type="button" class="ghost" data-jdel="${i}" aria-label="Delete trade">Delete</button></td></tr>`).join("")}</tbody></table></div>
+ <div class="row" style="margin-top:8px"><button type="button" class="ghost" id="jcsv">Copy all trades as CSV</button><span id="jcmsg" class="note" style="margin:0"></span></div>`;
+ jl.querySelectorAll("[data-jdel]").forEach(b=>b.addEventListener("click",()=>{J.splice(+b.dataset.jdel,1);store.set("sa-journal",J);drawJ()}));
+ $("jcsv").addEventListener("click",async()=>{const c="date,ticker,side,shares,entry,exit,pnl,setup,notes\n"+J.map(t=>[t.d,t.sym,t.side,t.qty,t.entry,t.exit,pnl(t).toFixed(2),t.set,'"'+String(t.note||"").replace(/"/g,'""')+'"'].join(",")).join("\n");try{await navigator.clipboard.writeText(c);$("jcmsg").textContent="Copied. Paste it into a spreadsheet."}catch(e){$("jcmsg").textContent="Copy isn't allowed in this view."}});
+ drawRules(tP,tJ.length)}
+function drawRules(tP,n){const ml=parseFloat($("rloss").value),mt=parseInt($("rmax").value),el=$("rstat");let m=[];
+ if(ml>0)m.push(-tP>=ml?`<b class="dn">You've hit your max loss for today (${fmt(-tP)}). Stop trading.</b>`:`Loss room left today: <b>${fmt(ml+Math.min(0,tP))}</b>`);
+ if(mt>0)m.push(n>=mt?`<b class="dn">You've taken ${n} of ${mt} trades. Done for today.</b>`:`Trades left today: <b>${mt-n}</b>`);
+ el.innerHTML=m.length?`<p class="note" style="margin:0">${m.join(" · ")}</p>`:`<p class="note" style="margin:0">Set a max daily loss and max trades, and the journal will tell you when to stop.</p>`;
+ if((ml>0&&-tP>=ml)||(mt>0&&n>=mt))alertBar(ml>0&&-tP>=ml?"Daily max loss reached. Stop trading for today.":"Max trades for today reached.","sell",true)}
+["rloss","rmax"].forEach(id=>{const el=$(id),v=store.get("sa-r-"+id,null);if(v!=null)el.value=v;el.addEventListener("input",()=>{store.set("sa-r-"+id,el.value);drawJ()})});
+$("jadd").addEventListener("click",()=>{const g=id=>parseFloat($(id).value),t={d:new Date().toLocaleDateString("en-CA"),sym:$("jsym").value.trim().toUpperCase(),side:$("jside").value,qty:g("jqty"),entry:g("jin"),exit:g("jout"),set:$("jset").value,note:$("jnote").value.trim().slice(0,300)};
+ if(!t.sym||!(t.qty>0&&t.entry>0&&t.exit>0)){$("jmsg").textContent="Fill in ticker, shares, entry and exit.";return}
+ J.push(t);store.set("sa-journal",J);["jsym","jqty","jin","jout","jnote"].forEach(id=>$(id).value="");$("jmsg").textContent=`Logged: ${fmt(pnl(t))}`;drawJ()});
+drawJ();
+
 }
 </script>
 </body>
