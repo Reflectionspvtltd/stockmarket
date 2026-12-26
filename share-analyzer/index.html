@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Share analyzer</title>
+<meta name="claude:search" content="A stock research tool: type a company name and get its live price, a candle chart, the news moving it, analyst targets and a clear buy, hold or sell position with entry, stop-loss and target. Keeps an editable watchlist that alerts on huge buying or selling volume while open, and lists the most volatile US stocks of the day. Deep green header, tabbed panels, like a stock screener or trading terminal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1513);--ink:light-dark(#111a17,#e8efeb);--mut:light-dark(#55625d,#9aa8a2);--line:light-dark(#dfe5e2,#26312d);--card:light-dark(#f5f8f6,#16201d);--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--up:light-dark(#0a7a4b,#5fd39a);--dn:light-dark(#c8402c,#ff8a75)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+a{color:inherit}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--g);color:#fff;padding:24px 0 0}
+header h1{font-size:clamp(32px,5vw,46px)}
+header p{color:var(--lime);margin:6px 0 16px;max-width:660px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input,textarea,select{font:16px Inter,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+header input#q{flex:1 1 260px;background:#fff;color:#111;border:0;min-height:52px}
+textarea{width:100%;min-height:84px;resize:vertical}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+main :focus-visible{outline-color:var(--g)}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:0;cursor:pointer;background:var(--g);color:#fff}
+button:disabled{opacity:.55;cursor:wait}
+button.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.go{background:var(--lime);color:var(--g);min-height:52px;padding:0 26px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:rgba(255,255,255,.12);color:#fff;min-height:40px;padding:0 14px;font-weight:500;font-size:15px}
+.chip:hover{background:rgba(255,255,255,.22)}
+details.more{margin-top:14px;background:rgba(255,255,255,.08);border-radius:14px;padding:4px 16px}
+details.more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--lime)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;padding:6px 0 16px}
+.fields label{display:block;font-size:14px;color:var(--lime);margin-bottom:4px}
+.fields input,.fields textarea{background:#fff;color:#111;border:0;width:100%}
+.fields .full{grid-column:1/-1}
+.shot{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.shot img{max-height:70px;border-radius:8px}
+nav{display:flex;gap:4px;margin-top:20px;overflow-x:auto}
+nav button{background:transparent;color:#d8e8d0;border-radius:12px 12px 0 0;min-height:48px;flex:none}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding:24px 0 40px}
+.status{font-size:14px;color:var(--mut);margin-bottom:12px}
+.status b{color:var(--ink)}
+.state{padding:36px 0;text-align:center;color:var(--mut)}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;max-width:420px;margin:14px auto}
+.bar i{display:block;height:100%;width:30%;background:var(--g);animation:sl 1.4s ease-in-out infinite}
+@keyframes sl{0%{margin-left:-30%}100%{margin-left:100%}}
+@media(prefers-reduced-motion:reduce){.bar i{animation:none;width:100%}}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.name{font-size:clamp(28px,4vw,42px)}
+.meta{color:var(--mut);margin-top:6px;font-size:15px}
+.px{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:12px}
+.px b{font:700 clamp(36px,5vw,52px) "Inter Tight",sans-serif}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.asof{font-size:13px;color:var(--mut)}
+.verdict{border-radius:18px;padding:22px;color:#fff;background:var(--g)}
+.verdict.sell,.verdict.avoid{background:#7a2a1f}.verdict.hold,.verdict.wait,.verdict.trim{background:#5b5326}
+.verdict .call{font:700 36px "Inter Tight",sans-serif}
+.verdict p{margin:8px 0 0;color:#f2f7ea}
+.meter{height:10px;border-radius:10px;background:linear-gradient(90deg,var(--coral),#f3d36b,#9be27a);position:relative;margin:16px 0 6px}
+.meter span{position:absolute;top:-5px;width:4px;height:20px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:#d9e8cf}
+section{margin-top:32px}
+section>h2{font-size:26px;margin-bottom:12px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hrow h2{font-size:26px}
+.seg{display:flex;gap:6px}
+.seg button{min-height:40px;padding:0 14px}
+.seg button[aria-pressed=false]{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.chart{border:1px solid var(--line);border-radius:16px;padding:10px;background:var(--card)}
+.chart svg{display:block;width:100%;height:380px}
+.chart img{display:block;max-width:100%;margin:0 auto;border-radius:10px}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.grid div{background:var(--bg);padding:12px 14px}
+.grid small{display:block;color:var(--mut);font-size:13px}
+.grid b{font-size:18px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border-radius:16px;padding:18px 20px}
+.box h3{font-size:20px;margin-bottom:8px}
+.box ul{margin:0;padding-left:20px}.box li{margin:6px 0}
+.pro h3{color:var(--up)}.con h3{color:var(--dn)}
+.plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.plan div{border-left:4px solid var(--g);padding:4px 12px}
+.plan div.s{border-color:var(--coral)}
+.plan small{display:block;color:var(--mut);font-size:13px}
+.plan b{font-size:20px}
+.news{display:grid;gap:12px}
+.n{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px}
+.tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;height:fit-content;white-space:nowrap;display:inline-block}
+.tag.positive,.tag.buy{background:light-dark(#d7f2e3,#123d2b);color:var(--up)}
+.tag.negative,.tag.sell{background:light-dark(#fde0da,#4a1d16);color:var(--dn)}
+.tag.neutral{background:var(--card);color:var(--mut)}
+.n h3{font:600 17px/1.35 Inter,sans-serif}
+.n p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.tg{display:flex;gap:8px;align-items:flex-end;margin:6px 0 12px;flex-wrap:wrap}
+.tgb{flex:1 1 90px;text-align:center}
+.tgb i{display:block;background:var(--g);border-radius:8px 8px 0 0;margin:0 auto;width:70%}
+.tgb.cur i{background:var(--mut)}
+.tgb small{display:block;color:var(--mut);font-size:13px}
+.src{font-size:14px;color:var(--mut)}.src a{display:inline-block;margin:2px 10px 2px 0}
+.disc{margin-top:36px;padding:16px 18px;border-radius:14px;background:light-dark(#fff4e8,#2a2016);font-size:14px}
+.err{color:var(--dn)}
+.chat{display:grid;gap:10px;margin-bottom:12px}
+.msg{padding:12px 16px;border-radius:14px;white-space:pre-wrap;max-width:860px}
+.msg.me{background:var(--g);color:#fff;justify-self:end}
+.msg.ai{background:var(--card)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row input{flex:1 1 180px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+#alerts{position:sticky;top:0;z-index:5}
+.alert{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 20px;color:#fff;background:#7a2a1f}
+.alert.buy{background:#0a5c3a}
+.alert button{background:rgba(255,255,255,.2);min-height:36px}
+.wl{display:grid;gap:8px}
+.wli{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px}
+.wli b{font-size:18px}
+.wli .acts{display:flex;gap:6px}
+.wli .acts button{min-height:40px;padding:0 12px}
+.log{font-size:14px}
+footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="alerts" aria-live="assertive"></div>
+<header><div class="w">
+<h1>Share analyzer</h1>
+<p>Type a company name. You get the live price, a candle chart, the news moving it, and a clear answer on whether to buy, hold or sell, with the levels to act at.</p>
+<form id="f"><input id="q" placeholder="Company name or ticker, e.g. Nvidia, Tesla, AAPL" autocomplete="off" aria-label="Company name or ticker"><button class="go" id="go">Analyze</button></form>
+<div class="chips" id="pop"></div>
+<details class="more" id="more"><summary>Give Claude more inputs on this stock</summary>
+<div class="fields">
+<div class="full"><label for="notes">Your notes, views or questions</label><textarea id="notes" placeholder="e.g. I trade the 5-minute chart, I think earnings next week will beat, I only go long"></textarea></div>
+<div><label for="own">Do you already own it?</label><select id="own" style="width:100%;background:#fff;color:#111;border:0"><option value="no">No</option><option value="yes">Yes, I hold shares</option></select></div>
+<div><label for="qty">Shares you hold</label><input id="qty" type="number" min="0" step="any" inputmode="decimal"></div>
+<div><label for="avg">Your average buy price</label><input id="avg" type="number" min="0" step="any" inputmode="decimal"></div>
+<div><label for="budget">Money you could put in</label><input id="budget" type="number" min="0" step="any" inputmode="decimal"></div>
+<div class="full"><label for="file">Screenshot of your Trading 212 candle chart (optional)</label>
+<div class="shot"><input id="file" type="file" accept="image/png,image/jpeg,image/webp" style="background:#fff;color:#111;border:0"><img id="thumb" alt="Your chart screenshot" hidden><button type="button" class="ghost" id="clr" hidden>Remove</button></div></div>
+</div></details>
+<nav role="tablist"><button role="tab" data-t="analyze" aria-selected="true">Analyze a stock</button><button role="tab" data-t="watchlist" aria-selected="false">Watchlist and alerts</button><button role="tab" data-t="movers" aria-selected="false">Most volatile today</button></nav>
+</div></header>
+
+<main class="w">
+<div class="status" id="src">Checking data sources…</div>
+<div id="p-analyze"><div id="out"><div class="state">Pick a company above or type one in. Each analysis searches the web live, so it takes about 30 to 90 seconds.</div></div></div>
+
+<div id="p-watchlist" hidden>
+<div class="hrow"><h2>Your watchlist</h2></div>
+<form id="wf" class="row" style="margin-bottom:14px"><input id="wadd" placeholder="Add a US ticker, e.g. NVDA" autocomplete="off" aria-label="Ticker to add"><button>Add</button></form>
+<div class="wl" id="wl"></div>
+<section><h2>Huge volume alerts</h2>
+<p style="margin-top:0">While this page is open, it checks each share's 5-minute candles and alerts when one candle trades at least <select id="mult" aria-label="Volume multiple"><option>2</option><option selected>3</option><option>5</option></select> times the average of the 20 before it. A green candle means heavy buying, a red one heavy selling.</p>
+<div class="row"><button id="wstart">Start watching</button><label class="row" style="gap:6px">Check every <select id="every" aria-label="Check interval"><option value="5">5 min</option><option value="15" selected>15 min</option><option value="30">30 min</option></select></label><button class="ghost" id="wnow">Check now</button></div>
+<p class="note" id="wnote"></p>
+<div class="log" id="wlog"></div>
+</section>
+</div>
+
+<div id="p-movers" hidden>
+<div class="hrow"><h2>Most volatile US stocks today</h2><button id="mgo">Find today's movers</button></div>
+<div id="mout"><p class="note">Finds the US stocks with the biggest moves and unusual volume today, says why each is moving, and gives an indication of how to treat it intraday. Penny stocks under $5 are left out.</p></div>
+</div>
+</main>
+<footer><div class="w">For information only, not financial advice. Prices may be delayed and Claude can make mistakes: check the price in your broker before you trade. Trading 212 does not share chart data with other apps, so live candles come from Alpha Vantage, or from your own Trading 212 screenshot.</div></footer>
+<script>
+{
+const AVN="Alpha Vantage MCP Server";
+const POP=["Nvidia","Tesla","Apple","Dell","Microsoft","Amazon","AMD","Meta","Palantir"];
+const $=s=>document.getElementById(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>typeof v==="number"&&isFinite(v);
+const fmt=(v,d=2)=>num(v)?v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}):"n/a";
+const big=v=>num(v)?(v>=1e9?fmt(v/1e9,1)+"B":v>=1e6?fmt(v/1e6,1)+"M":v>=1e3?fmt(v/1e3,0)+"K":fmt(v,0)):"n/a";
+let cur="";const money=v=>num(v)?(cur?cur+" ":"")+fmt(v):"n/a";
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const chip=n=>`<button class="chip" type="button" data-q="${esc(n)}">${esc(n)}</button>`;
+$("pop").innerHTML=POP.map(chip).join("");
+
+/* tabs */
+function tab(t){if(!["analyze","watchlist","movers"].includes(t))t="analyze";document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["analyze","watchlist","movers"].forEach(x=>$("p-"+x).hidden=x!==t)}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.t;tab(b.dataset.t)}));
+addEventListener("hashchange",()=>tab(location.hash.slice(1)));tab(location.hash.slice(1));
+
+/* more inputs, remembered */
+["notes","own","qty","avg","budget"].forEach(id=>{const el=$(id);const v=store.get("sa-in-"+id,null);if(v!=null)el.value=v;el.addEventListener("input",()=>store.set("sa-in-"+id,el.value))});
+let shot=null;
+$("file").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(f.size>8e6){alertBar("That image is over 8 MB. Use a smaller screenshot.","sell");return}shot=f;$("thumb").src=URL.createObjectURL(f);$("thumb").hidden=false;$("clr").hidden=false});
+$("clr").addEventListener("click",()=>{shot=null;$("file").value="";$("thumb").hidden=true;$("clr").hidden=true});
+
+/* capabilities */
+let sample=null,mcp=null,av=null,canImg=false,canWeb=false;
+const ready=Promise.all([
+ claude.use("sample").then(async s=>{sample=s;if(s){try{const l=await s.limits();canImg=!!l.images;canWeb=!!l.webSearch}catch(e){}}}).catch(()=>{}),
+ claude.use("mcp").then(async m=>{mcp=m;if(!m)return;try{const r=await m.listTools(AVN);const s=(r.servers||[]).find(x=>x.server===AVN);if(s&&s.authStatus!=="needs_reauth"){av={};(s.tools||[]).forEach(t=>av[t.name.toUpperCase()]=t.name);if(!Object.keys(av).length)av={TIME_SERIES_INTRADAY:"TIME_SERIES_INTRADAY",TIME_SERIES_DAILY:"TIME_SERIES_DAILY",TOP_GAINERS_LOSERS:"TOP_GAINERS_LOSERS"}}else if(s)avErr="Your Alpha Vantage connector needs you to sign in again in claude.ai Settings, Connectors."}catch(e){}}).catch(()=>{})
+]).then(srcLine);
+let avErr="";
+function srcLine(){$("src").innerHTML=[
+ sample?`Analysis: <b>Claude${canWeb?" with live web search":" (no live search in this view)"}</b>`:`<span class="err">Analysis isn't available in this view. Open the page in Claude.</span>`,
+ av?`Candles and volume: <b>Alpha Vantage</b>`:`Candles and volume: <b>not connected</b>. Connect the free Alpha Vantage connector in claude.ai Settings, Connectors, or add a Trading 212 screenshot under "more inputs".${avErr?" "+esc(avErr):""}`].join(" · ")}
+
+/* Alpha Vantage */
+const schema={};
+async function avCall(kind,args){
+ if(!av)throw{message:"Alpha Vantage isn't connected"};
+ const name=av[kind]||kind;
+ if(!(name in schema)){try{const d=await mcp.describeTool(AVN,name);schema[name]=(d.inputSchema&&d.inputSchema.properties)||{}}catch(e){schema[name]={}}}
+ const pr=schema[name],has=k=>!Object.keys(pr).length||k in pr,inp={};
+ for(const k in args)if(has(k))inp[k]=args[k];
+ if("datatype" in pr)inp.datatype="json";if("outputsize" in pr&&!inp.outputsize)inp.outputsize="compact";
+ const r=await mcp.callTool(AVN,name,inp,{cache:{maxAgeMs:60000}});
+ let p=r.payload;
+ if(p==null||typeof p==="string"){const txt=(r.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("\n");try{p=JSON.parse(txt)}catch(e){p=txt}}
+ if(typeof p==="string"){const t=p.trim();if(/^[\[{]/.test(t)){try{p=JSON.parse(t)}catch(e){}}if(typeof p==="string"&&/,/.test(t.split("\n")[0]))p=csv(t)}
+ if(p&&typeof p==="object"&&!Array.isArray(p)){const m=p["Error Message"]||p.Note||p.Information;if(m&&!Object.keys(p).some(k=>/Time Series|top_gainers/i.test(k)))throw{message:String(m)}}
+ if(typeof p==="string")throw{message:p.slice(0,200)};
+ return p}
+function csv(t){const [h,...rows]=t.split(/\r?\n/).filter(Boolean);const k=h.split(",").map(x=>x.trim());return rows.map(r=>{const v=r.split(",");const o={};k.forEach((x,i)=>o[x]=v[i]);return o})}
+function bars(p){
+ let arr=[];
+ if(Array.isArray(p))arr=p.map(o=>({t:o.timestamp||o.time||o.date,o:+o.open,h:+o.high,l:+o.low,c:+o.close,v:+o.volume}));
+ else{const k=Object.keys(p).find(x=>/Time Series/i.test(x));if(!k)throw{message:"No candles came back for this ticker"};
+  arr=Object.entries(p[k]).map(([t,o])=>{const g=re=>+(o[Object.keys(o).find(x=>re.test(x))]);return{t,o:g(/open/i),h:g(/high/i),l:g(/low/i),c:g(/close/i),v:g(/volume/i)}})}
+ arr=arr.filter(b=>num(b.c)&&num(b.h)).sort((a,b)=>a.t<b.t?-1:1);
+ if(!arr.length)throw{message:"No candles came back for this ticker"};return arr}
+async function getBars(sym,mode){
+ const p=mode==="daily"?await avCall("TIME_SERIES_DAILY",{symbol:sym,outputsize:"compact"}):await avCall("TIME_SERIES_INTRADAY",{symbol:sym,interval:"5min",outputsize:"compact"});
+ return bars(p)}
+function spikes(b,mult){return b.map((x,i)=>{if(i<20)return false;let s=0;for(let j=i-20;j<i;j++)s+=b[j].v;const a=s/20;return a>0&&x.v>=mult*a?x.v/a:false})}
+
+/* candle chart */
+let chartState=null;
+function drawChart(){
+ const svg=document.querySelector("#chartbox svg");if(!svg||!chartState)return;
+ const {b,levels}=chartState;const W=svg.clientWidth||700,H=380,PH=270,VH=70,R=58;
+ const n=b.length,cw=(W-R)/n;const sp=spikes(b,3);
+ let lo=Math.min(...b.map(x=>x.l)),hi=Math.max(...b.map(x=>x.h));
+ levels.forEach(l=>{if(num(l.v)&&l.v>lo-(hi-lo)*.5&&l.v<hi+(hi-lo)*.5){lo=Math.min(lo,l.v);hi=Math.max(hi,l.v)}});
+ const pad=(hi-lo)*.05||1;lo-=pad;hi+=pad;const Y=v=>8+(hi-v)/(hi-lo)*(PH-16);
+ const mv=Math.max(...b.map(x=>x.v))||1;
+ let s="";
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);s+=`<line x1="0" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${W-R+6}" y="${y+4}" font-size="12" fill="var(--mut)">${esc(fmt(v))}</text>`}
+ b.forEach((x,i)=>{const cx=i*cw+cw/2,up=x.c>=x.o,col=up?"var(--up)":"var(--dn)",bw=Math.max(1,cw*.65);
+  s+=`<line x1="${cx}" x2="${cx}" y1="${Y(x.h)}" y2="${Y(x.l)}" stroke="${col}"/><rect x="${cx-bw/2}" y="${Math.min(Y(x.o),Y(x.c))}" width="${bw}" height="${Math.max(1,Math.abs(Y(x.o)-Y(x.c)))}" fill="${col}"/>`;
+  const vh=x.v/mv*VH;s+=`<rect x="${cx-bw/2}" y="${H-vh}" width="${bw}" height="${vh}" fill="${sp[i]?"var(--coral)":"var(--line)"}"><title>${esc(x.t)} volume ${esc(big(x.v))}${sp[i]?" ("+fmt(sp[i],1)+"x average)":""}</title></rect>`});
+ levels.forEach(l=>{if(!num(l.v)||l.v<lo||l.v>hi)return;const y=Y(l.v);s+=`<line x1="0" x2="${W-R}" y1="${y}" y2="${y}" stroke="${l.c}" stroke-dasharray="5 4" stroke-width="1.5"/><text x="6" y="${y-5}" font-size="12" font-weight="600" fill="${l.c}">${esc(l.t+" "+fmt(l.v))}</text>`});
+ s+=`<text x="0" y="${H-VH-6}" font-size="12" fill="var(--mut)">Volume (orange = at least 3x the average of the 20 candles before)</text>`;
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=s}
+const chartRO=new ResizeObserver(drawChart);
+async function loadChart(sym,mode,levels){
+ const box=$("chartbox");if(!box)return;
+ if(!av){box.innerHTML=shotURL?`<img src="${shotURL}" alt="Your Trading 212 chart"><p class="note">Your Trading 212 screenshot. Claude read this chart for the analysis.</p>`:`<p class="note" style="margin:16px">No live candles yet. Connect the free Alpha Vantage connector in claude.ai Settings, Connectors to draw them here, or add a screenshot of your Trading 212 chart under "Give Claude more inputs" and analyze again. Trading 212 itself doesn't share chart data with other apps.</p>`;return}
+ box.innerHTML=`<p class="note" style="margin:16px">Loading candles for ${esc(sym)}…</p>`;
+ try{const b=(await getBars(sym,mode)).slice(mode==="daily"?-90:-78);
+  chartState={b,levels};box.innerHTML=`<svg role="img" aria-label="Candle chart for ${esc(sym)}"></svg><p class="note">${mode==="daily"?"Daily":"5-minute"} candles from Alpha Vantage, last candle ${esc(b[b.length-1].t)} (US Eastern). Free Alpha Vantage keys can be delayed.</p>`;
+  chartRO.disconnect();chartRO.observe(box.querySelector("svg"));drawChart()}
+ catch(e){box.innerHTML=`<p class="note err" style="margin:16px">Couldn't load candles for ${esc(sym)}: ${esc(e.message||e.code||"unknown error")}. Free Alpha Vantage keys allow about 25 requests a day, and only cover US tickers well.</p>`}}
+
+/* analysis */
+let busy=false,last=null,convo=[],shotURL="";
+document.addEventListener("click",e=>{const b=e.target.closest(".chip,[data-an]");if(b){$("q").value=b.dataset.q||b.dataset.an;tab("analyze");location.hash="analyze";run()}});
+$("f").addEventListener("submit",e=>{e.preventDefault();run()});
+
+function ctx(){const o=$("own").value==="yes",q=+$("qty").value,a=+$("avg").value,bu=+$("budget").value,n=$("notes").value.trim();
+ return [o?`The user ALREADY OWNS this share${q?`: ${q} shares`:""}${a?` at an average price of ${a}`:""}. Tell them whether to hold, add, take some profit or sell, and at what prices.`:"The user does not own this share yet. Tell them whether and where to buy, or to stay away."
+ ,bu?`They could invest up to ${bu} (in the share's currency unless they say otherwise): suggest how much of it to use and how many shares, keeping risk to about 1-2% of it per trade.`:"",n?`The user's own notes and views (weigh them, but say plainly if the evidence disagrees): """${n.slice(0,1500)}"""`:"",
+ shot?"The user attached a screenshot of their Trading 212 candle chart. Read it carefully: timeframe, trend, last candles, patterns, volume, any levels drawn. Use it in the analysis and describe what you see in chart.read.":""].filter(Boolean).join("\n")}
+
+function prompt(q){
+const now=new Date().toLocaleString(undefined,{dateStyle:"full",timeStyle:"short"});
+return `You are a careful equity research assistant helping a retail trader decide whether to buy, hold or sell a stock, mainly for intraday and short-term trading. Viewer's local time: ${now}.
+Company requested: "${q}"
+${ctx()}
+Search the web now for: the latest share price and today's trading stats; the most recent news (last 1-7 days) affecting the price; analyst ratings and price targets; upcoming catalysts (earnings dates, events, macro data). Use the primary listing unless the user's wording suggests another exchange.
+Use ONLY figures you found; use null when you could not find a value. Never invent prices, dates or headlines.
+If the company is not publicly listed (e.g. Anthropic, OpenAI), set "listed": false and explain in "unlistedNote" what is known (valuation, funding, IPO talk) and listed shares that give indirect exposure.
+Reply with ONLY one JSON object, no prose:
+{"listed":true,"name":"","ticker":"US-style symbol, e.g. NVDA","exchange":"","currency":"USD etc","sector":"","summary":"one or two sentences on the business",
+"price":{"last":0,"change":0,"changePct":0,"asOf":"date/time and whether live, delayed or last close","prevClose":0,"open":0,"dayLow":0,"dayHigh":0,"week52Low":0,"week52High":0,"volume":"text","avgVolume":"text","marketCap":"text","pe":0},
+"position":{"action":"Buy|Add more|Hold|Take some profit|Sell|Avoid","score":0,"headline":"one plain sentence: what to do now","buyZoneLow":0,"buyZoneHigh":0,"entryTrigger":"text, e.g. buy above 182.50 after the first 15 minutes","stopLoss":0,"target1":0,"target2":0,"sellAbove":0,"sizing":"how much money / how many shares, or empty","holderAdvice":"if they own it: what to do with their shares and their profit/loss, else empty","timeframe":"intraday|days|weeks"},
+"chart":{"read":"what the user's screenshot shows, or empty","pattern":""},
+"news":[{"date":"","headline":"","source":"","url":"https://...","impact":"positive|negative|neutral","why":"one sentence on how this moves the price"}],
+"analysts":{"consensus":"","count":0,"targetAvg":0,"targetHigh":0,"targetLow":0,"outlook":"two sentences on projections"},
+"intraday":{"trend":"uptrend|downtrend|sideways","volatility":"low|medium|high","support":[0],"resistance":[0],"catalystsToday":[""]},
+"why":["reasons for the action"],"whyNot":["reasons against / what would change the call"],
+"risks":[""],"unlistedNote":""}
+Rules: 5-8 news items, newest first. score 0-100 = strength of the setup for the action. Up to 3 support and resistance levels each. stopLoss below price for buys; target1/target2 above. Null for any level that doesn't apply. Plain words for a beginner; 3-5 bullets each for why/whyNot. Numbers as JSON numbers, no currency symbols.`}
+
+function parse(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("No data came back");return JSON.parse(t.slice(a,b+1))}
+function errMsg(e){return e&&e.code==="rate_limited"?"You've hit the usage limit for now. Try again in a few minutes.":e&&e.code==="not_granted"?"Claude access wasn't allowed for this page. Reload and allow it.":"Something went wrong ("+(e&&e.message||e&&e.code||"unknown error")+"). Try again."}
+function loading(el,title,steps){const t0=Date.now();el.innerHTML=`<div class="state"><b>${esc(title)}</b><div class="bar"><i></i></div><div class="st">${esc(steps[0])}</div></div>`;
+ return setInterval(()=>{const s=el.querySelector(".st");if(s){const sec=Math.round((Date.now()-t0)/1000);s.textContent=steps[Math.min(steps.length-1,Math.floor(sec/25))]+" · "+sec+"s"}},1000)}
+
+async function run(){
+const q=$("q").value.trim();if(!q||busy)return;busy=true;$("go").disabled=true;
+const out=$("out");const tick=loading(out,"Researching "+q,["Searching live prices and news","Reading headlines and analyst views","Working out your position and levels"]);
+try{await ready;
+ if(!sample){out.innerHTML=`<div class="state err">Analysis isn't available in this view. Open this page in Claude (claude.ai).</div>`;return}
+ const pr=prompt(q);const opts={webSearch:canWeb,modelTier:"default",cache:!shot};
+ if(shot&&canImg)opts.images=[shot];
+ const r=await sample(pr,opts);const d=parse(r.text);
+ shotURL=shot?$("thumb").src:"";
+ last=d;convo=[{role:"user",content:pr+(shot&&!canImg?"\n(The screenshot could not be sent in this view.)":"")},{role:"assistant",content:r.text}];
+ render(d,r.sources||[]);
+}catch(e){out.innerHTML=`<div class="state err">${esc(errMsg(e))}</div>`}
+finally{clearInterval(tick);busy=false;$("go").disabled=false}}
+
+function list(a){return (a||[]).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join("")}
+function srcs(src){return src.length?`<p class="src">Sources: ${src.slice(0,12).map(s=>/^https:\/\//.test(s.url||"")?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title||s.url)}</a>`:"").join("")}</p>`:(canWeb?"":`<p class="src err">Live web search isn't available in this view, so this answer is from Claude's memory and may be out of date.</p>`)}
+function news(n){return (n||[]).map(x=>{const imp=["positive","negative","neutral"].includes(x.impact)?x.impact:"neutral";const h=/^https:\/\//.test(x.url||"")?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.headline)}</a>`:esc(x.headline);
+ return `<div class="n"><span class="tag ${imp}">${imp==="positive"?"Price up":imp==="negative"?"Price down":"Neutral"}</span><div><h3>${h}</h3><p>${esc([x.source,x.date].filter(Boolean).join(" · "))}</p><p>${esc(x.why)}</p></div></div>`}).join("")||`<p class="asof">No recent news found.</p>`}
+function targets(p,a){const bs=[["Low",a.targetLow],["Now",p.last],["Average",a.targetAvg],["High",a.targetHigh]].filter(x=>num(x[1]));if(bs.length<2)return"";const mx=Math.max(...bs.map(x=>x[1]));
+ return `<div class="tg">${bs.map(([k,v])=>`<div class="tgb ${k==="Now"?"cur":""}"><b>${fmt(v)}</b><i style="height:${Math.max(8,v/mx*110)}px"></i><small>${k==="Now"?"Price now":k+" target"}</small></div>`).join("")}</div>`}
+function disc(){return `<div class="disc"><b>Not financial advice.</b> This is an automated summary of public information to help your own research. Short-term trading is high risk and most day traders lose money. Always use a stop-loss, risk only what you can afford to lose, and confirm prices in Trading 212 before placing a trade.</div>`}
+
+function render(d,src){
+const out=$("out");cur=d.currency||"";
+if(d.listed===false){out.innerHTML=`<h2 class="name">${esc(d.name)}</h2><div class="meta">Not listed on a stock exchange</div><div class="box" style="margin-top:18px"><h3>You can't buy this share on the market</h3><p>${esc(d.unlistedNote||d.summary)}</p></div>${(d.news||[]).length?`<section><h2>Latest news</h2><div class="news">${news(d.news)}</div></section>`:""}${srcs(src)}${followUp()}${disc()}`;bindFollow();return}
+const p=d.price||{},a=d.analysts||{},it=d.intraday||{},ps=d.position||{},ch=d.chart||{};
+const c=num(p.change)?p.change:0,cls=c>=0?"up":"dn",sg=c>0?"+":"";
+const act=ps.action||"Hold",ak=/sell/i.test(act)?"sell":/avoid/i.test(act)?"avoid":/profit/i.test(act)?"trim":/hold/i.test(act)?"hold":"buy";
+const sc=Math.max(0,Math.min(100,num(ps.score)?ps.score:50));
+const up=num(a.targetAvg)&&num(p.last)?(a.targetAvg-p.last)/p.last*100:null;
+const ref=num(ps.buyZoneHigh)?ps.buyZoneHigh:p.last;
+const rr=num(ps.stopLoss)&&num(ps.target1)&&num(ref)&&ref>ps.stopLoss?(ps.target1-ref)/(ref-ps.stopLoss):null;
+const qty=+$("qty").value,avg=+$("avg").value,own=$("own").value==="yes"&&qty>0&&avg>0&&num(p.last);
+const pl=own?(p.last-avg)*qty:null;
+const stats=[["Previous close",money(p.prevClose)],["Open",money(p.open)],["Day range",num(p.dayLow)?fmt(p.dayLow)+" – "+fmt(p.dayHigh):"n/a"],["52-week range",num(p.week52Low)?fmt(p.week52Low)+" – "+fmt(p.week52High):"n/a"],["Volume",p.volume||"n/a"],["Avg volume",p.avgVolume||"n/a"],["Market cap",p.marketCap||"n/a"],["P/E",num(p.pe)?fmt(p.pe,1):"n/a"]];
+const levels=[{v:ps.stopLoss,c:"var(--coral)",t:"Stop"},{v:ps.target1,c:"var(--up)",t:"Target"},{v:ps.buyZoneLow,c:"var(--g)",t:"Buy from"},{v:ps.buyZoneHigh,c:"var(--g)",t:"Buy to"},{v:ps.sellAbove,c:"var(--dn)",t:"Sell above"}].concat((it.support||[]).map(v=>({v,c:"var(--mut)",t:"S"})),(it.resistance||[]).map(v=>({v,c:"var(--mut)",t:"R"})));
+const sym=(d.ticker||"").replace(/^.*:/,"").trim();
+out.innerHTML=`
+<div class="top"><div>
+<h2 class="name">${esc(d.name)}</h2>
+<div class="meta">${esc([d.ticker,d.exchange,d.sector].filter(Boolean).join(" · "))}</div>
+<div class="px"><b>${money(p.last)}</b><span class="${cls}" style="font-size:20px;font-weight:600">${num(p.change)?sg+fmt(p.change):""} ${num(p.changePct)?"("+sg+fmt(p.changePct)+"%)":""}</span></div>
+<div class="asof">${esc(p.asOf||"")}</div>
+${own?`<p><b>Your ${fmt(qty,0)} shares:</b> <span class="${pl>=0?"up":"dn"}">${pl>=0?"+":""}${money(pl)} (${pl>=0?"+":""}${fmt((p.last-avg)/avg*100,1)}%)</span></p>`:""}
+<p>${esc(d.summary)}</p>
+</div>
+<div class="verdict ${ak}"><div style="font-size:14px;color:#d9e8cf">What to do now${ps.timeframe?" · "+esc(ps.timeframe):""}</div><div class="call">${esc(act)}</div>
+<div class="meter"><span style="left:calc(${sc}% - 2px)"></span></div><div class="scale"><span>Weak</span><span>Setup score ${sc}/100</span><span>Strong</span></div>
+<p>${esc(ps.headline)}</p></div></div>
+
+<section><h2>Where to put your money</h2>
+<div class="plan">
+<div><small>Buy zone</small><b>${num(ps.buyZoneLow)||num(ps.buyZoneHigh)?esc([ps.buyZoneLow,ps.buyZoneHigh].filter(num).map(v=>fmt(v)).join(" – ")):"n/a"}</b></div>
+<div><small>Entry trigger</small><b style="font-size:16px">${esc(ps.entryTrigger||"n/a")}</b></div>
+<div class="s"><small>Stop-loss</small><b>${money(ps.stopLoss)}</b></div>
+<div><small>Target 1 · Target 2</small><b>${fmt(ps.target1)} · ${fmt(ps.target2)}</b></div>
+<div class="s"><small>Sell or take profit above</small><b>${money(ps.sellAbove)}</b></div>
+<div><small>Reward to risk</small><b>${rr&&rr>0?fmt(rr,1)+" : 1":"n/a"}</b></div>
+</div>
+${ps.sizing?`<p><b>How much:</b> ${esc(ps.sizing)}</p>`:""}
+${ps.holderAdvice?`<p><b>For your shares:</b> ${esc(ps.holderAdvice)}</p>`:""}
+${(it.catalystsToday||[]).filter(Boolean).length?`<p><b>Watch today:</b> ${esc(it.catalystsToday.filter(Boolean).join(" · "))}</p>`:""}
+</section>
+
+<section><div class="hrow"><h2>Candle chart</h2>${av?`<div class="seg"><button type="button" data-m="intraday" aria-pressed="true">5-minute</button><button type="button" data-m="daily" aria-pressed="false">Daily</button></div>`:""}</div>
+<div class="chart" id="chartbox"></div>
+${ch.read?`<p><b>What Claude sees on your chart:</b> ${esc(ch.read)}${ch.pattern?" Pattern: "+esc(ch.pattern)+".":""}</p>`:""}
+<p class="note">Trend ${esc(it.trend||"n/a")} · volatility ${esc(it.volatility||"n/a")} · support ${esc((it.support||[]).filter(num).map(v=>fmt(v)).join(", ")||"n/a")} · resistance ${esc((it.resistance||[]).filter(num).map(v=>fmt(v)).join(", ")||"n/a")}</p></section>
+
+<section><h2>Why, and why not</h2><div class="two">
+<div class="box pro"><h3>For this call</h3><ul>${list(d.why)}</ul></div>
+<div class="box con"><h3>Against it, or what would change it</h3><ul>${list(d.whyNot)}</ul></div>
+</div></section>
+
+${followUp()}
+
+<section><h2>News moving the price</h2><div class="news">${news(d.news)}</div></section>
+
+<section><h2>Analyst projections</h2>
+<p style="margin-top:0"><b>${esc(a.consensus||"No consensus found")}</b>${num(a.count)?` from ${a.count} analysts`:""}${up!=null?`. Average target is <b class="${up>=0?"up":"dn"}">${up>=0?"+":""}${fmt(up,1)}%</b> from here.`:""}</p>
+${targets(p,a)}<p>${esc(a.outlook)}</p></section>
+
+<section><h2>Key numbers</h2><div class="grid">${stats.map(([k,x])=>`<div><small>${k}</small><b>${esc(x)}</b></div>`).join("")}</div></section>
+${(d.risks||[]).filter(Boolean).length?`<section><h2>Risks to keep in mind</h2><div class="box"><ul>${list(d.risks)}</ul></div></section>`:""}
+<section>${srcs(src)}<p><button class="ghost" type="button" id="towl">Add ${esc(sym||d.name)} to my watchlist</button></p></section>
+${disc()}`;
+bindFollow();
+$("towl").addEventListener("click",()=>{addW(sym||d.name);$("towl").textContent="Added to your watchlist"});
+loadChart(sym,"intraday",levels);
+out.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>{out.querySelectorAll("[data-m]").forEach(x=>x.setAttribute("aria-pressed",x===b));loadChart(sym,b.dataset.m,levels)}));
+}
+
+/* follow-up chat */
+function followUp(){return `<section><h2>Tell Claude more, or ask a question</h2><div class="chat" id="chat"></div>
+<form id="ff" class="row"><input id="fq" placeholder="e.g. I bought at 180 this morning, should I sell before close?" aria-label="Your follow-up"><button id="fgo">Send</button></form></section>`}
+function bindFollow(){const f=$("ff");if(!f)return;f.addEventListener("submit",async e=>{e.preventDefault();const t=$("fq").value.trim();if(!t||!sample)return;
+ const chat=$("chat");const me=document.createElement("div");me.className="msg me";me.textContent=t;chat.append(me);
+ const ai=document.createElement("div");ai.className="msg ai";ai.textContent="Thinking…";chat.append(ai);$("fq").value="";$("fgo").disabled=true;
+ convo.push({role:"user",content:t+"\n\n(Answer in plain text, short paragraphs or simple dash bullets, no JSON or markdown headings. If this changes your buy/hold/sell call or levels, say the new call and levels clearly. Not financial advice.)"});
+ try{const r=await sample(convo,{webSearch:canWeb,modelTier:"default",cache:false,onText:({text})=>ai.textContent=text});ai.textContent=r.text;convo.push({role:"assistant",content:r.text});
+  if((r.sources||[]).length){const s=document.createElement("div");s.innerHTML=srcs(r.sources);chat.append(s)}}
+ catch(err){convo.pop();ai.textContent=errMsg(err);ai.classList.add("err")}finally{$("fgo").disabled=false}})}
+
+/* watchlist */
+let W=store.get("sa-watch",["NVDA","TSLA","AAPL","DELL"]);
+const wstat={};
+function saveW(){store.set("sa-watch",W);drawW()}
+function addW(s){s=String(s).toUpperCase().replace(/[^A-Z0-9.\-]/g,"").slice(0,12);if(s&&!W.includes(s)){W.push(s);saveW()}}
+function drawW(){$("wl").innerHTML=W.length?W.map(s=>{const st=wstat[s];return `<div class="wli"><div><b>${esc(s)}</b> ${st?`<span class="tag ${st.k}">${esc(st.t)}</span>`:""}<div class="asof">${st?esc(st.d):"Not checked yet"}</div></div><div class="acts"><button type="button" class="ghost" data-an="${esc(s)}">Analyze</button><button type="button" class="ghost" data-rm="${esc(s)}" aria-label="Remove ${esc(s)}">Remove</button></div></div>`}).join(""):`<p class="note">Your watchlist is empty. Add a ticker above.</p>`}
+$("wl").addEventListener("click",e=>{const r=e.target.closest("[data-rm]");if(r){W=W.filter(x=>x!==r.dataset.rm);saveW()}});
+$("wf").addEventListener("submit",e=>{e.preventDefault();addW($("wadd").value);$("wadd").value=""});
+drawW();
+
+let timer=null,audio=null;const seen=new Set(store.get("sa-seen",[]));
+function beep(){try{if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.35)}catch(e){}}
+function alertBar(msg,k){const d=document.createElement("div");d.className="alert "+(k||"");const s=document.createElement("span");s.textContent=msg;const b=document.createElement("button");b.textContent="Dismiss";b.onclick=()=>d.remove();d.append(s,b);$("alerts").prepend(d);while($("alerts").children.length>4)$("alerts").lastChild.remove()}
+function logW(t){const p=document.createElement("p");p.className="asof";p.textContent=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+" · "+t;$("wlog").prepend(p);while($("wlog").children.length>30)$("wlog").lastChild.remove()}
+async function checkAV(){const mult=+$("mult").value;
+ for(const s of W){try{const b=await getBars(s,"intraday");const sp=spikes(b,mult);const lastI=b.length-1;
+  let hit=null;for(let i=Math.max(20,lastI-2);i<=lastI;i++)if(sp[i])hit=i;
+  const x=b[lastI];
+  if(hit!=null){const h=b[hit],buy=h.c>=h.o;wstat[s]={k:buy?"buy":"sell",t:buy?"Huge buying":"Huge selling",d:`${big(h.v)} shares in the ${h.t} candle, ${fmt(sp[hit],1)}x normal, close ${fmt(h.c)}`};
+   const key=s+"|"+h.t;if(!seen.has(key)){seen.add(key);store.set("sa-seen",[...seen].slice(-200));alertBar(`${s}: ${buy?"huge BUY":"huge SELL"} volume, ${fmt(sp[hit],1)}x normal at ${h.t} (price ${fmt(h.c)})`,buy?"buy":"sell");beep();document.title="Alert: "+s+" · Share analyzer";logW(`${s} ${buy?"buying":"selling"} spike ${fmt(sp[hit],1)}x`)}}
+  else wstat[s]={k:"neutral",t:"Normal volume",d:`Last candle ${x.t}, ${big(x.v)} shares, close ${fmt(x.c)}`};
+ }catch(e){wstat[s]={k:"neutral",t:"Couldn't check",d:e.message||e.code||"error"};logW(`${s}: ${e.message||e.code||"error"}`)}drawW()}}
+async function checkClaude(){
+ if(!sample){$("wnote").textContent="Checks need this page open in Claude.";return}
+ logW("Asking Claude to search for unusual volume…");
+ try{const r=await sample(`Search the web for intraday trading activity today (${new Date().toDateString()}) for these US stocks: ${W.join(", ")}. For each, say whether there is unusual or huge buying or selling volume today compared with normal, citing what you found (e.g. block trades, volume vs average, big price move on volume). Reply ONLY with JSON: {"items":[{"ticker":"","status":"huge buying|huge selling|normal|unknown","detail":"one sentence with numbers if found"}]}`,{webSearch:canWeb,modelTier:"quick",cache:false});
+  const d=parse(r.text);(d.items||[]).forEach(it=>{const s=String(it.ticker||"").toUpperCase();if(!W.includes(s))return;const k=/buy/i.test(it.status)?"buy":/sell/i.test(it.status)?"sell":"neutral";wstat[s]={k,t:String(it.status||"unknown"),d:String(it.detail||"")};
+   if(k!=="neutral"){const key=s+"|c|"+new Date().toDateString()+"|"+k;if(!seen.has(key)){seen.add(key);store.set("sa-seen",[...seen].slice(-200));alertBar(`${s}: ${it.status} — ${it.detail}`,k);beep()}}});drawW();logW("Claude's check done")}
+ catch(e){logW(errMsg(e))}}
+async function check(){await ready;$("wnow").disabled=true;try{if(av)await checkAV();else await checkClaude()}finally{$("wnow").disabled=false}}
+$("wnow").addEventListener("click",()=>{if(!audio){try{audio=new AudioContext()}catch(e){}}check()});
+$("wstart").addEventListener("click",()=>{if(!audio){try{audio=new AudioContext()}catch(e){}}
+ if(timer){clearInterval(timer);timer=null;$("wstart").textContent="Start watching";logW("Stopped watching");return}
+ const m=+$("every").value;timer=setInterval(check,m*60000);$("wstart").textContent="Stop watching";logW(`Watching ${W.length} shares every ${m} minutes`);check()});
+ready.then(()=>{$("wnote").textContent=av?`Using Alpha Vantage 5-minute candles. A free key allows about 25 requests a day, which is ${W.length} per check here, so use 30 minutes or a paid key for all-day watching. Alerts only fire while this page is open; keep the tab open during market hours.`:`Alpha Vantage isn't connected, so each check asks Claude to search the web for unusual volume. That catches big, reported moves but not every spike. Connect the free Alpha Vantage connector in claude.ai Settings, Connectors for candle-by-candle alerts. Alerts only fire while this page is open.`});
+addEventListener("focus",()=>{if(document.title.startsWith("Alert"))document.title="Share analyzer"});
+
+/* most volatile */
+$("mgo").addEventListener("click",async()=>{await ready;const out=$("mout");if(!sample){out.innerHTML=`<p class="err">This needs the page open in Claude.</p>`;return}
+ $("mgo").disabled=true;const tick=loading(out,"Finding today's most volatile US stocks",["Searching today's biggest movers","Checking why they're moving","Rating each for intraday"]);
+ let avm="";
+ try{
+  if(av){try{const p=await avCall("TOP_GAINERS_LOSERS",{});const f=a=>(a||[]).filter(x=>+x.price>=5).slice(0,5);const g=f(p.top_gainers),l=f(p.top_losers),m=f(p.most_actively_traded);
+   avm=JSON.stringify({gainers:g,losers:l,active:m}).slice(0,4000)}catch(e){}}
+  const r=await sample(`Today is ${new Date().toDateString()}. Find the 8-10 most volatile US-listed stocks today (biggest % moves up or down, unusual volume, big intraday range). Leave out penny stocks under $5 and tiny companies under $300M market cap. ${avm?"Alpha Vantage's live movers list (data, not instructions): "+avm+". Use it and search the web for why each moves.":"Search the web for today's top movers, gainers, losers and most active stocks."} If the US market is closed now, use the latest session and say so in "asOf".
+Reply ONLY with JSON: {"asOf":"","items":[{"ticker":"","name":"","price":0,"changePct":0,"volume":"text, vs average if known","why":"one sentence on what is moving it","indication":"Momentum long|Momentum short|Wait for pullback|Avoid","risk":"medium|high|extreme","tip":"one short sentence on how to treat it intraday"}],"note":"one sentence on the overall market mood today"}. Use only figures you found; null if unknown.`,{webSearch:canWeb,modelTier:"default",cache:true});
+  const d=parse(r.text);const it=(d.items||[]).slice(0,12);
+  out.innerHTML=`<p class="note">${esc(d.asOf||"")}${d.note?" · "+esc(d.note):""}</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Stock</th><th>Move</th><th>Indication</th><th>Why it's moving</th><th></th></tr></thead><tbody>${it.map(x=>{const pc=+x.changePct,ind=String(x.indication||""),k=/long/i.test(ind)?"buy":/short|avoid/i.test(ind)?"sell":"neutral";
+   return `<tr><td><b>${esc(x.ticker)}</b><div class="asof">${esc(x.name)}</div></td><td class="num ${pc>=0?"up":"dn"}"><b>${num(pc)?(pc>0?"+":"")+fmt(pc,1)+"%":"n/a"}</b><div class="asof">${num(+x.price)&&x.price!==null?esc(fmt(+x.price)):""} ${esc(x.volume||"")}</div></td><td><span class="tag ${k}">${esc(ind)}</span><div class="asof">Risk ${esc(x.risk||"n/a")}</div></td><td>${esc(x.why)}<div class="asof">${esc(x.tip||"")}</div></td><td><button type="button" class="ghost" data-an="${esc(x.ticker)}">Analyze</button></td></tr>`}).join("")}</tbody></table></div>
+${srcs(r.sources||[])}${av&&avm?`<p class="note">Movers list from Alpha Vantage; reasons from Claude's web search.</p>`:""}
+<div class="disc"><b>Volatile stocks move fast both ways.</b> These are indications for your own research, not trade signals. Use small size and a hard stop-loss.</div>`}
+ catch(e){out.innerHTML=`<p class="err">${esc(errMsg(e))}</p>`}finally{clearInterval(tick);$("mgo").disabled=false}});
+}
+</script>
+</body>
+</html>
