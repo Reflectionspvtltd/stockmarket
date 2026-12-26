@@ -153,6 +153,7 @@ kbd{font:13px Inter,sans-serif;border:1px solid rgba(255,255,255,.4);border-radi
 .alert{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 20px;color:#fff;background:#7a2a1f}
 .alert.buy{background:#0a5c3a}
 .alert.flash{font:700 clamp(17px,2.4vw,22px) "Inter Tight",sans-serif;padding:16px 20px;animation:fl .5s steps(1) 10}
+.alert.flash:not(:first-child){font:600 15px Inter,sans-serif;padding:8px 20px;animation:none}
 .alert.flash.buy{--f:#13a86a}.alert.flash.sell{--f:#ff6f59}
 @keyframes fl{50%{background:var(--f,#ff6f59);color:#111}}
 body.flashing::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;box-shadow:inset 0 0 0 6px var(--coral);animation:fb .5s steps(1) 10}
@@ -235,7 +236,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-siz
 <div id="p-pattern" hidden>
 <h2 style="font-size:26px;margin-bottom:8px">Candle analysis</h2>
 <p style="margin-top:0;max-width:760px"><b>Quickest:</b> type the stock, pick a timeframe and tap "Get the candles for me". Or take a screenshot of any candle chart (TradingView, Trading 212 or the chart here), then paste it with Ctrl+V or Cmd+V, or upload it. Tap the candles you mean to circle them. Claude explains the pattern and says whether the share looks more likely to go up or down.</p>
-<div class="row" style="margin-bottom:12px"><button type="button" id="pfetch">Get the candles for me</button><label class="btn">Upload screenshot<input type="file" id="pimg" accept="image/png,image/jpeg,image/webp" style="position:absolute;opacity:0;width:1px;height:1px"></label><input id="psym" placeholder="Which stock? e.g. NVDA" aria-label="Stock name" style="flex:0 1 200px"><select id="ptf" aria-label="Candle timeframe"><option value="">Timeframe?</option><option>1-minute</option><option>5-minute</option><option>15-minute</option><option>1-hour</option><option>4-hour</option><option>daily</option><option>weekly</option></select><input id="pq" placeholder="Optional question, e.g. is this a bull flag?" aria-label="Your question"></div>
+<div class="row" style="margin-bottom:12px"><button type="button" id="pfetch">Get the candles for me</button><label class="btn">Upload screenshot<input type="file" id="pimg" accept="image/png,image/jpeg,image/webp" style="position:absolute;opacity:0;width:1px;height:1px"></label><input id="psym" placeholder="Which stock? e.g. NVDA" aria-label="Stock name" style="flex:0 1 200px"><select id="ptf" aria-label="Candle timeframe"><option value="">Timeframe?</option><option>daily</option><option>1-minute</option><option>5-minute</option><option>15-minute</option><option>1-hour</option><option>4-hour</option><option>weekly</option></select><input id="pq" placeholder="Optional question, e.g. is this a bull flag?" aria-label="Your question"></div>
 <div class="chart" id="pbox" tabindex="0" style="min-height:220px;display:grid;place-items:center;text-align:center;color:var(--mut)"><p>Paste or upload a chart screenshot here</p></div>
 <div class="row" style="margin-top:12px"><button type="button" id="pgo" disabled>Explain the circled pattern</button><button type="button" class="ghost" id="pundo" disabled>Undo last circle</button><button type="button" class="ghost" id="pclr" disabled>Clear circles</button><span class="note" id="pnote"></span></div>
 <div id="pout"></div>
@@ -311,6 +312,7 @@ async function avCall(kind,args){
  let p=r.payload;
  if(p==null||typeof p==="string"){const txt=(r.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("\n");try{p=JSON.parse(txt)}catch(e){p=txt}}
  if(typeof p==="string"){const t=p.trim();if(/^[\[{]/.test(t)){try{p=JSON.parse(t)}catch(e){}}if(typeof p==="string"&&/,/.test(t.split("\n")[0]))p=csv(t)}
+ if(p&&typeof p==="object"&&p.error&&typeof p.error==="object"){const m=String(p.error.message||p.error.detail||"Alpha Vantage error");throw{message:/premium/i.test(m)?"PREMIUM":/per second|1 request/i.test(m)?"Too many requests at once, wait a few seconds and try again":/25 requests per day/i.test(m)?"The free Alpha Vantage limit of 25 requests a day is used up. It resets tomorrow":m.slice(0,200),premium:/premium/i.test(m)}}
  if(p&&typeof p==="object"&&!Array.isArray(p)){const m=p["Error Message"]||p.Note||p.Information;if(m&&!Object.keys(p).some(k=>/Time Series|top_gainers/i.test(k)))throw{message:String(m)}}
  if(typeof p==="string")throw{message:p.slice(0,200)};
  return p}
@@ -351,9 +353,9 @@ async function loadChart(sym,mode,levels){
  if(!av||MK==="IN"){box.innerHTML=shotURL?`<img src="${shotURL}" alt="Your Trading 212 chart"><p class="note">Your Trading 212 screenshot. Claude read this chart for the analysis.</p>`:`<div style="margin:16px"><p style="margin-top:0">See the live candle chart on TradingView, then upload a screenshot of it (or of your Trading 212 chart) and Claude will assess it.</p><a class="btn" href="${esc(tv(sym,chartEx))}" target="_blank" rel="noopener">Open live candle chart for ${esc(sym)}</a><p class="note">Charts from other sites can't be shown inside this page, so the chart opens in a new tab. To draw candles here too, connect the free Alpha Vantage connector in claude.ai Settings, Connectors.</p></div>`;return}
  box.innerHTML=`<p class="note" style="margin:16px">Loading candles for ${esc(sym)}…</p>`;
  try{const b=(await getBars(sym,mode)).slice(mode==="daily"?-90:-78);
-  chartState={b,levels};box.innerHTML=`<svg role="img" aria-label="Candle chart for ${esc(sym)}"></svg><p class="note">${mode==="daily"?"Daily":"5-minute"} candles from Alpha Vantage, last candle ${esc(b[b.length-1].t)} (US Eastern). Free Alpha Vantage keys can be delayed.</p>`;
+  chartState={b,levels};box.innerHTML=`<svg role="img" aria-label="Candle chart for ${esc(sym)}"></svg><p class="note">${mode==="daily"?"Daily":"5-minute"} candles from Alpha Vantage, drawn with your plan's levels. Hover a volume bar for its size. ${mode==="daily"?"":""}, last candle ${esc(b[b.length-1].t)} (US Eastern). Free Alpha Vantage keys can be delayed.</p>`;
   chartRO.disconnect();chartRO.observe(box.querySelector("svg"));drawChart()}
- catch(e){box.innerHTML=`<p class="note err" style="margin:16px">Couldn't load candles for ${esc(sym)}: ${esc(e.message||e.code||"unknown error")}. Free Alpha Vantage keys allow about 25 requests a day, and only cover US tickers well.</p>`}}
+ catch(e){box.innerHTML=e.premium?`<div style="margin:16px"><p style="margin-top:0"><b>5-minute candles need a paid Alpha Vantage plan.</b> Your free key gives daily candles: tap Daily above. For intraday candles, use the live TradingView chart.</p><a class="btn" href="${esc(tv(sym,chartEx))}" target="_blank" rel="noopener">Live chart on TradingView</a></div>`:`<p class="note err" style="margin:16px">Couldn't load candles for ${esc(sym)}: ${esc(e.message||e.code||"unknown error")}. Free Alpha Vantage keys allow 25 requests a day and cover US shares best.</p>`}}
 
 /* start screen */
 function startScreen(){const w=MK==="IN"?store.get("sa-iwatch",[]):store.get("sa-watch",[]);$("out").innerHTML=`<div class="steps">
@@ -466,7 +468,7 @@ ${ps.holderAdvice?`<p><b>For your shares:</b> ${esc(ps.holderAdvice)}</p>`:""}
 ${(it.catalystsToday||[]).filter(Boolean).length?`<p><b>Watch today:</b> ${esc(it.catalystsToday.filter(Boolean).join(" · "))}</p>`:""}
 </section>
 
-<section id="s-chart"><div class="hrow"><h2>Candle chart</h2><div class="row"><a class="btn" href="${esc(tv(sym,d.exchange))}" target="_blank" rel="noopener">Live chart on TradingView</a><label class="btn">Assess my chart image<input type="file" id="cimg" accept="image/png,image/jpeg,image/webp" style="position:absolute;opacity:0;width:1px;height:1px"></label></div></div>${av?`<div class="seg" style="margin-bottom:10px"><button type="button" data-m="intraday" aria-pressed="true">5-minute</button><button type="button" data-m="daily" aria-pressed="false">Daily</button></div>`:""}
+<section id="s-chart"><div class="hrow"><h2>Candle chart</h2><div class="row"><a class="btn" href="${esc(tv(sym,d.exchange))}" target="_blank" rel="noopener">Live chart on TradingView</a><label class="btn">Assess my chart image<input type="file" id="cimg" accept="image/png,image/jpeg,image/webp" style="position:absolute;opacity:0;width:1px;height:1px"></label></div></div>${av?`<div class="seg" style="margin-bottom:10px"><button type="button" data-m="daily" aria-pressed="true">Daily</button><button type="button" data-m="intraday" aria-pressed="false">5-minute</button></div>`:""}
 <div class="chart" id="chartbox"></div>
 ${ch.read?`<p><b>What Claude sees on your chart:</b> ${esc(ch.read)}${ch.pattern?" Pattern: "+esc(ch.pattern)+".":""}</p>`:""}
 <p class="note">Trend ${esc(it.trend||"n/a")} · volatility ${esc(it.volatility||"n/a")} · support ${esc((it.support||[]).filter(num).map(v=>fmt(v)).join(", ")||"n/a")} · resistance ${esc((it.resistance||[]).filter(num).map(v=>fmt(v)).join(", ")||"n/a")}</p></section>
@@ -494,7 +496,7 @@ $("cimg").addEventListener("change",e=>{const f=e.target.files[0];e.target.value
  $("chat").scrollIntoView({behavior:"smooth",block:"center"});
  askChat(`Here is my latest candle chart for ${d.name} (${sym}). Read it carefully: timeframe, trend, the last few candles, patterns, volume, and any levels drawn. Combine it with your analysis and today's news, then give me an updated call (Buy, Add more, Hold, Take some profit, Sell or Avoid) with entry, stop-loss and target prices, and say what on the chart made you decide.`,f)});
 $("towl").addEventListener("click",()=>{if(MK==="IN")addI(d.ticker||d.name);else addW(sym||d.name);$("towl").textContent="Added to your watchlist"});
-loadChart(sym,"intraday",levels);
+loadChart(sym,"daily",levels);
 out.querySelectorAll("[data-j]").forEach(b=>b.addEventListener("click",()=>$(b.dataset.j).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})));
 $("again").addEventListener("click",()=>{$("q").value=store.get(LK(),{}).q||d.name;run()});
 $("newa").addEventListener("click",()=>{store.set(LK(),null);startScreen();scrollTo(0,0);$("q").value="";$("q").focus()});
@@ -540,7 +542,7 @@ function saveW(){store.set("sa-watch",W);drawW()}
 function addW(s){s=String(s).toUpperCase().replace(/[^A-Z0-9.\-]/g,"").slice(0,12);if(s&&!W.includes(s)){W.push(s);saveW()}}
 function volBlock(st){if(!st)return"";if(st.vtext)return `<div class="vol">Volume: <b>${esc(st.vtext)}</b></div>`;if(!num(st.today))return"";
  const mx=Math.max(...st.bars.map(x=>x.v))||1;
- return `<div class="vol">Volume today <b>${esc(big(st.today))}</b> · last 5 min <b>${esc(big(st.last))}</b>${num(st.ratio)?` (<b class="${st.ratio>=2?"dn":""}">${fmt(st.ratio,1)}x</b> normal)`:""}</div><div class="vbars" aria-label="Volume of the last 30 five-minute candles">${st.bars.map(x=>`<i class="${x.s?(x.up?"hb":"hi"):""}" style="height:${Math.max(4,x.v/mx*100)}%"></i>`).join("")}</div>`}
+ return st.daily?`<div class="vol">Volume on ${esc(st.at)} <b>${esc(big(st.last))}</b>${num(st.ratio)?` (<b class="${st.ratio>=2?"dn":""}">${fmt(st.ratio,1)}x</b> the 20-day average)`:""}</div><div class="vbars" aria-label="Daily volume, last 30 sessions">${st.bars.map(x=>`<i class="${x.s?(x.up?"hb":"hi"):""}" style="height:${Math.max(4,x.v/(Math.max(...st.bars.map(y=>y.v))||1)*100)}%"></i>`).join("")}</div>`:`<div class="vol">Volume today <b>${esc(big(st.today))}</b> · last 5 min <b>${esc(big(st.last))}</b>${num(st.ratio)?` (<b class="${st.ratio>=2?"dn":""}">${fmt(st.ratio,1)}x</b> normal)`:""}</div><div class="vbars" aria-label="Volume of the last 30 five-minute candles">${st.bars.map(x=>`<i class="${x.s?(x.up?"hb":"hi"):""}" style="height:${Math.max(4,x.v/mx*100)}%"></i>`).join("")}</div>`}
 function drawW(){const c={Invest:0,Wait:0,Avoid:0};W.forEach(s=>{const n=WN.items[s];if(n){const k=/invest/i.test(n.call)?"Invest":/avoid/i.test(n.call)?"Avoid":"Wait";c[k]++}});
  $("wsum").innerHTML=Object.values(c).some(Boolean)?`<span class="tag buy">${c.Invest} invest</span><span class="tag neutral">${c.Wait} wait</span><span class="tag sell">${c.Avoid} avoid</span>`:"";
  W.sort((a,b)=>((WN.items[b]||{}).score??-1)-((WN.items[a]||{}).score??-1));
@@ -555,22 +557,22 @@ $("wauto").addEventListener("change",()=>{store.set("sa-wauto",$("wauto").checke
 
 let timer=null,audio=null;const seen=new Set(store.get("sa-seen",[]));
 function beep(){try{if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.35)}catch(e){}}
-function alertBar(msg,k,flash){const d=document.createElement("div");d.className="alert "+(k||"")+(flash?" flash":"");if(flash){document.body.classList.remove("flashing","fbuy");void document.body.offsetWidth;document.body.classList.add("flashing");if(k==="buy")document.body.classList.add("fbuy");setTimeout(()=>document.body.classList.remove("flashing","fbuy"),5200)}const s=document.createElement("span");s.textContent=msg;const b=document.createElement("button");b.textContent="Dismiss";b.onclick=()=>d.remove();d.append(s,b);$("alerts").prepend(d);while($("alerts").children.length>4)$("alerts").lastChild.remove()}
+function alertBar(msg,k,flash){const d=document.createElement("div");d.className="alert "+(k||"")+(flash?" flash":"");if(flash){document.body.classList.remove("flashing","fbuy");void document.body.offsetWidth;document.body.classList.add("flashing");if(k==="buy")document.body.classList.add("fbuy");setTimeout(()=>document.body.classList.remove("flashing","fbuy"),5200)}const s=document.createElement("span");s.textContent=msg;const b=document.createElement("button");b.textContent="Dismiss";b.onclick=()=>d.remove();d.append(s,b);$("alerts").prepend(d);while($("alerts").children.length>3)$("alerts").lastChild.remove()}
 function logW(t){const p=document.createElement("p");p.className="asof";p.textContent=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+" · "+t;$("wlog").prepend(p);while($("wlog").children.length>30)$("wlog").lastChild.remove()}
-function evalBars(s,b,mult,demo){const sp=spikes(b,mult),lastI=b.length-1,x=b[lastI],day=String(x.t).slice(0,10);
+function evalBars(s,b,mult,demo,daily){const sp=spikes(b,mult),lastI=b.length-1,x=b[lastI],day=String(x.t).slice(0,10);
  const today=b.filter(y=>String(y.t).slice(0,10)===day).reduce((a,y)=>a+y.v,0);
  let avg=0;for(let j=Math.max(0,lastI-20);j<lastI;j++)avg+=b[j].v;avg/=Math.min(20,lastI)||1;
  const tail=b.slice(-30).map((y,i,arr)=>({v:y.v,s:sp[b.length-arr.length+i],up:y.c>=y.o}));
  let hit=null;for(let i=Math.max(20,lastI-2);i<=lastI;i++)if(sp[i])hit=i;
- const base={today,last:x.v,ratio:avg?x.v/avg:null,at:x.t,bars:tail,demo};
+ const base={today,last:x.v,ratio:avg?x.v/avg:null,at:x.t,bars:tail,demo,daily};
  const D=demo?" (DEMO)":"";
- if(hit!=null){const h=b[hit],buy=h.c>=h.o;wstat[s]=Object.assign(base,{k:buy?"buy":"sell",t:buy?"Huge buying":"Huge selling",d:`${big(h.v)} shares in the ${h.t} candle, ${fmt(sp[hit],1)}x normal, close ${fmt(h.c)}`});
+ if(hit!=null){const h=b[hit],buy=h.c>=h.o;wstat[s]=Object.assign(base,{k:buy?"buy":"sell",t:buy?"Huge buying":"Huge selling",d:`${big(h.v)} shares in the ${h.t} ${daily?"session":"candle"}, ${fmt(sp[hit],1)}x normal, close ${fmt(h.c)}`});
   const key=s+"|"+h.t+(demo?"|"+Date.now():"");if(!seen.has(key)){if(!demo){seen.add(key);store.set("sa-seen",[...seen].slice(-200))}
-   alertBar(`HIGH VOLUME${D} · ${s} · ${buy?"huge BUYING":"huge SELLING"} · ${big(h.v)} shares in 5 minutes, ${fmt(sp[hit],1)}x normal · price ${fmt(h.c)}`,buy?"buy":"sell",true);beep();document.title="Alert: "+s+" · Share analyzer";logW(`${s}${D} ${buy?"buying":"selling"} spike ${fmt(sp[hit],1)}x, ${big(h.v)} shares`)}}
- else wstat[s]=Object.assign(base,{k:"neutral",t:"Normal volume",d:`Last candle ${x.t}, close ${fmt(x.c)}`})}
+   alertBar(`HIGH VOLUME${D} · ${s} · ${buy?"huge BUYING":"huge SELLING"} · ${big(h.v)} shares ${daily?"on "+h.t:"in 5 minutes"}, ${fmt(sp[hit],1)}x normal · price ${fmt(h.c)}`,buy?"buy":"sell",true);beep();document.title="Alert: "+s+" · Share analyzer";logW(`${s}${D} ${buy?"buying":"selling"} spike ${fmt(sp[hit],1)}x, ${big(h.v)} shares`)}}
+ else wstat[s]=Object.assign(base,{k:"neutral",t:"Normal volume",d:`${daily?"Last session":"Last candle"} ${x.t}, close ${fmt(x.c)}`})}
 async function checkAV(){const mult=+$("mult").value;
- for(const s of W){try{const b=await getBars(s,"intraday");evalBars(s,b,mult,false);
- }catch(e){wstat[s]={k:"neutral",t:"Couldn't check",d:e.message||e.code||"error"};logW(`${s}: ${e.message||e.code||"error"}`)}drawW()}}
+ for(const s of W){try{const b=await getBars(s,avIntraday?"intraday":"daily");evalBars(s,b,mult,false,!avIntraday);await new Promise(r=>setTimeout(r,1300));
+ }catch(e){if(e.premium&&avIntraday){avIntraday=false;logW("5-minute candles need a paid Alpha Vantage plan, so checking daily volume against the 20-day average instead");return checkAV()}wstat[s]={k:"neutral",t:"Couldn't check",d:e.message||e.code||"error"};logW(`${s}: ${e.message||e.code||"error"}`)}drawW()}}
 async function checkClaude(){
  if(!sample){$("wnote").textContent="Checks need this page open in Claude.";return}
  logW("Asking Claude to search for unusual volume…");
@@ -578,6 +580,7 @@ async function checkClaude(){
   const d=parse(r.text);(d.items||[]).forEach(it=>{const s=String(it.ticker||"").toUpperCase();if(!W.includes(s))return;const k=/buy/i.test(it.status)?"buy":/sell/i.test(it.status)?"sell":"neutral";wstat[s]={k,t:String(it.status||"unknown"),d:String(it.detail||""),vtext:String(it.volume||"")};
    if(k!=="neutral"){const key=s+"|c|"+new Date().toDateString()+"|"+k;if(!seen.has(key)){seen.add(key);store.set("sa-seen",[...seen].slice(-200));alertBar(`HIGH VOLUME · ${s} · ${it.status}${it.volume?" · "+it.volume:""} · ${it.detail}`,k,true);beep()}}});drawW();logW("Claude's check done")}
  catch(e){logW(errMsg(e))}}
+let avIntraday=true;
 async function check(){await ready;$("wnow").disabled=true;try{if(av)await checkAV();else await checkClaude()}finally{$("wnow").disabled=false}}
 $("wdemo").addEventListener("click",()=>{if(!audio){try{audio=new AudioContext()}catch(e){}}
  const s=W[0]||"NVDA";if(!W.length){W.push(s);saveW()}
@@ -589,7 +592,7 @@ $("wnow").addEventListener("click",()=>{if(!audio){try{audio=new AudioContext()}
 $("wstart").addEventListener("click",()=>{if(!audio){try{audio=new AudioContext()}catch(e){}}
  if(timer){clearInterval(timer);timer=null;$("wstart").textContent="Start watching";logW("Stopped watching");return}
  const m=+$("every").value;timer=setInterval(check,m*60000);$("wstart").textContent="Stop watching";logW(`Watching ${W.length} shares every ${m} minutes`);check()});
-ready.then(()=>{$("wnote").textContent=av?`Using Alpha Vantage 5-minute candles. A free key allows about 25 requests a day, which is ${W.length} per check here, so use 30 minutes or a paid key for all-day watching. Alerts only fire while this page is open; keep the tab open during market hours.`:`Alpha Vantage isn't connected, so each check asks Claude to search the web for unusual volume. That catches big, reported moves but not every spike. Connect the free Alpha Vantage connector in claude.ai Settings, Connectors for candle-by-candle alerts. Alerts only fire while this page is open.`});
+ready.then(()=>{$("wnote").textContent=av?`Uses Alpha Vantage 5-minute candles if your plan includes them (free keys don't, so it compares each day's volume with the 20-day average instead). A free key allows 25 requests a day. Alerts only fire while this page is open; keep the tab open during market hours.`:`Alpha Vantage isn't connected, so each check asks Claude to search the web for unusual volume. That catches big, reported moves but not every spike. Connect the free Alpha Vantage connector in claude.ai Settings, Connectors for candle-by-candle alerts. Alerts only fire while this page is open.`});
 addEventListener("focus",()=>{if(document.title.startsWith("Alert"))document.title="Share analyzer"});
 
 /* India watchlist */
@@ -682,12 +685,13 @@ Reply ONLY with JSON: {"asOf":"","items":[{"ticker":"NSE:SYMBOL","name":"","pric
   if(!av){$("pout").innerHTML=`<div class="box" style="margin-top:14px"><h3>Fetching candles needs the Alpha Vantage connector</h3><p>Connect the free Alpha Vantage connector in claude.ai Settings, Connectors, then reload this page. Until then, open the chart, take a screenshot and paste it here.</p><p>${tvl}</p></div>`;return}
   let [mode,iv]=TF[tf];if(isIN){if(mode!=="daily"){$("pout").innerHTML=`<div class="box" style="margin-top:14px"><h3>Intraday Indian candles aren't available from Alpha Vantage</h3><p>Pick the daily timeframe for Indian shares, or screenshot the intraday chart and paste it here.</p><p>${tvl}</p></div>`;return}sym=sym+".BSE"}
   $("pfetch").disabled=true;note.textContent="Fetching "+tf+" candles for "+sym+"…";
-  try{let b=await getBars(sym,mode,iv);
+  let fellBack=false;
+  try{let b;try{b=await getBars(sym,mode,iv)}catch(e){if(!e.premium)throw e;fellBack=true;await new Promise(r=>setTimeout(r,1200));b=await getBars(sym,"daily")}
    if(tf==="4-hour"){const g=[];for(let i=b.length%4;i<b.length;i+=4){const s=b.slice(i,i+4);g.push({t:s[0].t,o:s[0].o,c:s[s.length-1].c,h:Math.max(...s.map(y=>y.h)),l:Math.min(...s.map(y=>y.l)),v:s.reduce((a,y)=>a+y.v,0)})}b=g}
    if(tf==="weekly"){const g=[];let cur=null;b.forEach(y=>{const d=new Date(y.t+"T00:00:00Z"),wk=Math.floor((d/864e5+3)/7);if(!cur||cur.wk!==wk){cur={wk,t:y.t,o:y.o,h:y.h,l:y.l,c:y.c,v:y.v};g.push(cur)}else{cur.h=Math.max(cur.h,y.h);cur.l=Math.min(cur.l,y.l);cur.c=y.c;cur.v+=y.v}});b=g}
-   b=b.slice(-60);const c=drawBars(b,`${sym} · ${tf} candles · Alpha Vantage`);const blob=await new Promise(r=>c.toBlob(r,"image/png"));
-   load(new File([blob],"candles.png",{type:"image/png"}),true);pbars=b.slice(-40).map(y=>[y.t,+y.o.toFixed(2),+y.h.toFixed(2),+y.l.toFixed(2),+y.c.toFixed(2),Math.round(y.v)]);pinfo=`${sym}, ${tf}`;
-   setTimeout(()=>{note.textContent=`Fetched ${b.length} ${tf} candles for ${sym}, last at ${b[b.length-1].t}. Tap candles to circle them, or just tap Explain to read the latest ones.`},600)}
+   b=b.slice(-60);const tfShown=fellBack?"daily":tf;const c=drawBars(b,`${sym} · ${tfShown} candles · Alpha Vantage`);const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+   load(new File([blob],"candles.png",{type:"image/png"}),true);pbars=b.slice(-40).map(y=>[y.t,+y.o.toFixed(2),+y.h.toFixed(2),+y.l.toFixed(2),+y.c.toFixed(2),Math.round(y.v)]);pinfo=`${sym}, ${tfShown}`;if(fellBack)$("ptf").value="daily";
+   setTimeout(()=>{note.textContent=`${fellBack?tf+" candles need a paid Alpha Vantage plan, so these are daily candles. ":""}Fetched ${b.length} ${tfShown} candles for ${sym}, last at ${b[b.length-1].t}. Tap candles to circle them, or just tap Explain to read the latest ones.`},600)}
   catch(e){$("pout").innerHTML=`<div class="box" style="margin-top:14px"><h3>Couldn't fetch candles for ${esc(sym)}</h3><p>${esc(e.message||e.code||"unknown error")}. Free Alpha Vantage keys allow about 25 requests a day.</p><p>${tvl}</p></div>`;note.textContent=""}
   finally{$("pfetch").disabled=false}});
  document.addEventListener("paste",e=>{if($("p-pattern").hidden&&!e.target.closest?.("#pbox"))return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/"));if(it){e.preventDefault();tab("pattern");load(it.getAsFile())}});
