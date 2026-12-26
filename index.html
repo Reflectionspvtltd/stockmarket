@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1513);--ink:light-dark(#111a17,#e8efeb);--mut:light-dark(#55625d,#9aa8a2);--line:light-dark(#dfe5e2,#26312d);--card:light-dark(#f5f8f6,#16201d);--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1513);--ink:light-dark(#111a17,#e8efeb);--mut:light-dark(#55625d,#9aa8a2);--line:light-dark(#dfe5e2,#26312d);--card:light-dark(#f5f8f6,#16201d);--g:#00463c;--up:light-dark(#0a7a4b,#5fd39a);--dn:light-dark(#c8402c,#ff8a75);--lime:#e6f5c8;--coral:#ff6f59}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
@@ -52,13 +52,22 @@ section>h2,.hrow h2{font-size:24px;margin-bottom:12px}
 .wli b{font-size:20px}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .acts button,.acts a{min-height:40px;padding:0 12px}
+.tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.tag.buy{background:light-dark(#d7f2e3,#123d2b);color:var(--up)}.tag.sell{background:light-dark(#fde0da,#4a1d16);color:var(--dn)}.tag.neutral{background:var(--card);color:var(--mut)}
+.guide{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.pat{border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.pat svg{display:block;width:100%;height:120px;background:var(--card);border-radius:10px;margin-bottom:10px}
+.pat h3{font-size:19px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pat p{margin:6px 0 0;font-size:15px}
+.anat{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;align-items:center}
+@media(max-width:640px){.anat{grid-template-columns:minmax(0,1fr)}}
 .disc{margin-top:36px;padding:16px 18px;border-radius:14px;background:light-dark(#fff4e8,#2a2016);font-size:14px}
 footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-size:14px}
 .tradingview-widget-copyright{font-size:12px;padding:4px 8px;color:var(--mut)}
 </style>
 </head>
 <body>
-<div id="bar"><div class="w"><nav role="tablist" aria-label="Sections"><button role="tab" data-t="analyze" aria-selected="true">Analyze</button><button role="tab" data-t="watchlist" aria-selected="false">Watchlist</button><button role="tab" data-t="movers" aria-selected="false">Most volatile today</button></nav></div></div>
+<div id="bar"><div class="w"><nav role="tablist" aria-label="Sections"><button role="tab" data-t="analyze" aria-selected="true">Analyze</button><button role="tab" data-t="watchlist" aria-selected="false">Watchlist</button><button role="tab" data-t="movers" aria-selected="false">Most volatile today</button><button role="tab" data-t="guide" aria-selected="false">Candle guide</button></nav></div></div>
 <header><div class="w">
 <h1>Share analyzer</h1>
 <p>Type a ticker or company to see its live candle chart, the technical buy or sell rating, the latest news and company data.</p>
@@ -95,6 +104,11 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-siz
 <p class="note" style="margin-top:0">Today's biggest gainers, losers and most active US stocks. Tap one to open its chart. Big movers swing both ways: use small size and a stop-loss.</p>
 <div id="hot" class="tv"></div>
 </div>
+<div id="p-guide" hidden><h2 style="font-size:24px;margin-bottom:12px">Candle theory guide</h2>
+<div class="box anat"><svg viewBox="0 0 220 220" role="img" aria-label="Anatomy of a candle"><g font-size="12" fill="currentColor"><line x1="60" x2="60" y1="15" y2="205" stroke="var(--up)" stroke-width="3"/><rect x="40" y="55" width="40" height="100" fill="var(--up)"/><line x1="160" x2="160" y1="15" y2="205" stroke="var(--dn)" stroke-width="3"/><rect x="140" y="55" width="40" height="100" fill="var(--dn)"/>
+<text x="88" y="20">High</text><text x="88" y="60">Close</text><text x="88" y="158">Open</text><text x="88" y="208">Low</text><text x="20" y="110" transform="rotate(-90 20 110)" text-anchor="middle">Body</text><text x="188" y="60">Open</text><text x="188" y="158">Close</text><text x="66" y="38">wick</text></g></svg>
+<div><h3>How to read one candle</h3><p>Each candle is one period of trading: one minute, five minutes, a day. The <b>body</b> runs from the opening price to the closing price. Green means it closed higher than it opened, so buyers won the period. Red means it closed lower, so sellers won.</p><p>The thin <b>wicks</b> (shadows) show the highest and lowest prices reached. A long wick means price went there but was pushed back: a long lower wick shows buyers stepping in, a long upper wick shows sellers selling into the rise.</p><p>A big body means one side was in control. A tiny body means a stand-off. Patterns matter most where they appear: at the end of a clear trend, at a support or resistance level, and on higher volume. Always wait for the next candle to confirm.</p></div></div>
+<div class="guide" id="guide" style="margin-top:14px"></div></section><p class="note">Reading your own chart screenshots, with the pattern named and an up or down view, needs Claude and arrives with the full website.</p></div>
 <div class="disc"><b>Not financial advice.</b> This page shows public market data to help your own research. Short-term trading is high risk. Always use a stop-loss and confirm prices in your broker before you trade.</div>
 </main>
 <footer><div class="w">Market data and widgets by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>. Watchlist is saved in this browser only.</div></footer>
@@ -141,11 +155,29 @@ function drawW(){store.set("pg-watch",W);
 $("wl").addEventListener("click",e=>{const r=e.target.closest("[data-rm]"),a=e.target.closest("[data-an]");if(r){W.splice(+r.dataset.rm,1);drawW()}if(a){tab("analyze");show(a.dataset.an);scrollTo({top:0})}});
 $("wf").addEventListener("submit",e=>{e.preventDefault();const s=toSym($("wadd").value);$("wadd").value="";if(s&&!W.includes(s)){W.push(s);drawW()}});
 
+{/* candle theory guide */
+{const P=[
+ ["Hammer","Bullish",[[70,72,40,62],[60,62,35,52],[50,52,15,46],[34,48,30,46]],"Small body at the top, lower wick at least twice the body, after a fall.","Sellers pushed the price well down, but buyers fought back and closed near the high. It suggests the selling is running out.","A green candle closing above the hammer's high."],
+ ["Shooting star","Bearish",[[30,38,28,36],[38,48,36,46],[48,85,46,51],[50,52,40,42]],"Small body at the bottom, long upper wick, after a rise.","Buyers pushed the price up, but sellers took over and dragged it back near the open. The rally is losing steam.","A red candle closing below the star's low."],
+ ["Doji","Neutral",[[40,48,38,46],[46,55,44,53],[54,66,42,54],[54,56,46,50]],"Open and close almost the same, so the body is a thin line.","Buyers and sellers ended the period even. After a strong trend, it warns that the trend may pause or turn.","Direction of the next candle."],
+ ["Bullish engulfing","Bullish",[[70,72,58,60],[60,62,50,52],[52,54,42,44],[42,66,40,64]],"A green body that fully covers the previous red body, after a fall.","Sellers were in charge, then buyers took the whole move back and more in one period. Control has swapped.","Next candle holds above the engulfing candle's midpoint."],
+ ["Bearish engulfing","Bearish",[[30,42,28,40],[40,52,38,50],[50,60,48,58],[60,62,36,38]],"A red body that fully covers the previous green body, after a rise.","Buyers looked in control, then sellers wiped out the whole gain in one period.","Next candle closes lower."],
+ ["Morning star","Bullish",[[75,77,50,52],[46,50,38,44],[48,72,46,70]],"Big red, then a small candle gapping lower, then a big green closing into the first body.","Selling, then hesitation, then buyers return strongly. A three-step turn from down to up.","Price stays above the third candle's low."],
+ ["Evening star","Bearish",[[30,55,28,53],[56,64,52,58],[54,56,30,32]],"Big green, then a small candle higher, then a big red closing into the first body.","Buying, then hesitation at the top, then sellers take over. A turn from up to down.","Price stays below the third candle's high."],
+ ["Marubozu","Trend",[[30,31,29,30],[30,80,30,80]],"A big body with little or no wick.","One side controlled the whole period from open to close. Green shows strong buying, red strong selling.","Follow-through in the same direction."],
+ ["Spinning top","Neutral",[[40,50,38,48],[48,58,46,56],[55,70,40,57]],"Small body in the middle with wicks on both sides.","Both sides pushed hard and neither won. Indecision, often before a bigger move.","A breakout of its high or low."],
+ ["Three white soldiers","Bullish",[[60,62,50,52],[50,52,42,44],[44,58,43,56],[54,68,53,66],[64,80,63,78]],"Three green candles in a row, each closing higher, small wicks.","Steady, determined buying over three periods. Often starts a new uptrend.","Watch for overstretching: a pullback is common after."],
+ ["Bull flag","Bullish",[[20,32,18,30],[30,52,29,50],[50,72,49,70],[70,71,62,64],[64,66,58,60],[60,62,55,57],[57,80,56,78]],"A sharp rise (the pole), then a few small candles drifting down (the flag), then a break higher.","Buyers pause to take profits without selling hard, then push on. A continuation pattern.","A close above the top of the flag, ideally on higher volume."],
+ ["Bear flag","Bearish",[[80,82,68,70],[70,72,48,50],[50,52,30,32],[32,40,31,38],[38,44,36,42],[42,46,40,44],[44,45,20,22]],"A sharp fall, then small candles drifting up, then a break lower.","Sellers pause, a weak bounce follows, then selling resumes.","A close below the bottom of the flag."]];
+ const svg=cs=>{const n=cs.length,w=280,h=120,cw=Math.min(34,w/(n+1)),x0=(w-cw*n)/2,lo=Math.min(...cs.map(c=>c[2])),hi=Math.max(...cs.map(c=>c[1])),Y=v=>h-10-(v-lo)/((hi-lo)||1)*(h-20);
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Example candles">${cs.map(([o,hi,lo,c],i)=>{const x=x0+i*cw+cw/2,col=c>=o?"var(--up)":"var(--dn)",bw=cw*.6;return `<line x1="${x}" x2="${x}" y1="${Y(hi)}" y2="${Y(lo)}" stroke="${col}" stroke-width="2"/><rect x="${x-bw/2}" y="${Y(Math.max(o,c))}" width="${bw}" height="${Math.max(2,Math.abs(Y(o)-Y(c)))}" fill="${col}"/>`}).join("")}</svg>`};
+ $("guide").innerHTML=P.map(([n,s,cs,look,why,conf])=>`<div class="pat">${svg(cs)}<h3>${n}<span class="tag ${s==="Bullish"?"buy":s==="Bearish"?"sell":"neutral"}">${s}</span></h3><p><b>Looks like:</b> ${look}</p><p><b>Why it forms:</b> ${why}</p><p><b>Confirm with:</b> ${conf}</p></div>`).join("")}
+}
 /* tabs: widgets load the first time a tab opens */
 const loaded={};
-function tab(t){if(!["analyze","watchlist","movers"].includes(t))t="analyze";
+function tab(t){if(!["analyze","watchlist","movers","guide"].includes(t))t="analyze";
  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));
- ["analyze","watchlist","movers"].forEach(x=>$("p-"+x).hidden=x!==t);document.body.classList.toggle("sub",t!=="analyze");
+ ["analyze","watchlist","movers","guide"].forEach(x=>$("p-"+x).hidden=x!==t);document.body.classList.toggle("sub",t!=="analyze");
  if(location.hash.slice(1)!==t)history.replaceState(null,"","#"+t);
  if(!loaded[t]){loaded[t]=1;if(t==="analyze")show(sym);if(t==="watchlist")drawW();if(t==="movers")widget("hot","hotlists",{dateRange:"1D",exchange:"US",showChart:true,width:"100%",height:620,showSymbolLogo:true,showFloatingTooltip:false,largeChartUrl:""})}}
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.t)));
