@@ -234,8 +234,8 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-siz
 
 <div id="p-pattern" hidden>
 <h2 style="font-size:26px;margin-bottom:8px">Candle analysis</h2>
-<p style="margin-top:0;max-width:760px">Take a screenshot of any candle chart (TradingView, Trading 212 or the chart here), then paste it with Ctrl+V or Cmd+V, or upload it. Tap the candles you mean to circle them. Claude explains the pattern and says whether the share looks more likely to go up or down.</p>
-<div class="row" style="margin-bottom:12px"><label class="btn">Upload screenshot<input type="file" id="pimg" accept="image/png,image/jpeg,image/webp" style="position:absolute;opacity:0;width:1px;height:1px"></label><input id="psym" placeholder="Which stock? e.g. NVDA" aria-label="Stock name" style="flex:0 1 200px"><select id="ptf" aria-label="Candle timeframe"><option value="">Timeframe?</option><option>1-minute</option><option>5-minute</option><option>15-minute</option><option>1-hour</option><option>4-hour</option><option>daily</option><option>weekly</option></select><input id="pq" placeholder="Optional question, e.g. is this a bull flag?" aria-label="Your question"></div>
+<p style="margin-top:0;max-width:760px"><b>Quickest:</b> type the stock, pick a timeframe and tap "Get the candles for me". Or take a screenshot of any candle chart (TradingView, Trading 212 or the chart here), then paste it with Ctrl+V or Cmd+V, or upload it. Tap the candles you mean to circle them. Claude explains the pattern and says whether the share looks more likely to go up or down.</p>
+<div class="row" style="margin-bottom:12px"><button type="button" id="pfetch">Get the candles for me</button><label class="btn">Upload screenshot<input type="file" id="pimg" accept="image/png,image/jpeg,image/webp" style="position:absolute;opacity:0;width:1px;height:1px"></label><input id="psym" placeholder="Which stock? e.g. NVDA" aria-label="Stock name" style="flex:0 1 200px"><select id="ptf" aria-label="Candle timeframe"><option value="">Timeframe?</option><option>1-minute</option><option>5-minute</option><option>15-minute</option><option>1-hour</option><option>4-hour</option><option>daily</option><option>weekly</option></select><input id="pq" placeholder="Optional question, e.g. is this a bull flag?" aria-label="Your question"></div>
 <div class="chart" id="pbox" tabindex="0" style="min-height:220px;display:grid;place-items:center;text-align:center;color:var(--mut)"><p>Paste or upload a chart screenshot here</p></div>
 <div class="row" style="margin-top:12px"><button type="button" id="pgo" disabled>Explain the circled pattern</button><button type="button" class="ghost" id="pundo" disabled>Undo last circle</button><button type="button" class="ghost" id="pclr" disabled>Clear circles</button><span class="note" id="pnote"></span></div>
 <div id="pout"></div>
@@ -322,8 +322,8 @@ function bars(p){
   arr=Object.entries(p[k]).map(([t,o])=>{const g=re=>+(o[Object.keys(o).find(x=>re.test(x))]);return{t,o:g(/open/i),h:g(/high/i),l:g(/low/i),c:g(/close/i),v:g(/volume/i)}})}
  arr=arr.filter(b=>num(b.c)&&num(b.h)).sort((a,b)=>a.t<b.t?-1:1);
  if(!arr.length)throw{message:"No candles came back for this ticker"};return arr}
-async function getBars(sym,mode){
- const p=mode==="daily"?await avCall("TIME_SERIES_DAILY",{symbol:sym,outputsize:"compact"}):await avCall("TIME_SERIES_INTRADAY",{symbol:sym,interval:"5min",outputsize:"compact"});
+async function getBars(sym,mode,interval){
+ const p=mode==="daily"?await avCall("TIME_SERIES_DAILY",{symbol:sym,outputsize:"compact"}):await avCall("TIME_SERIES_INTRADAY",{symbol:sym,interval:interval||"5min",outputsize:"compact"});
  return bars(p)}
 function spikes(b,mult){return b.map((x,i)=>{if(i<20)return false;let s=0;for(let j=i-20;j<i;j++)s+=b[j].v;const a=s/20;return a>0&&x.v>=mult*a?x.v/a:false})}
 
@@ -656,7 +656,8 @@ Reply ONLY with JSON: {"asOf":"","items":[{"ticker":"NSE:SYMBOL","name":"","pric
 /* pattern check */
 {let img=null,marks=[],cv=null;
  const box=$("pbox");
- function load(f){if(!f||!/^image\//.test(f.type))return;if(f.size>10e6){$("pnote").textContent="That image is over 10 MB.";return}
+ let pbars=null,pinfo="";
+ function load(f,keep){if(!f||!/^image\//.test(f.type))return;if(!keep){pbars=null;pinfo=""}if(f.size>10e6){$("pnote").textContent="That image is over 10 MB.";return}
   const im=new Image();im.onload=()=>{img=im;marks=[];cv=document.createElement("canvas");const sc=Math.min(1,1600/im.naturalWidth);cv.width=Math.round(im.naturalWidth*sc);cv.height=Math.round(im.naturalHeight*sc);cv.style.cssText=`width:min(100%,calc(65vh * ${(cv.width/cv.height).toFixed(4)}));max-width:${Math.max(600,cv.width*2)}px;height:auto;display:block;margin:0 auto;cursor:crosshair;border-radius:10px;background:#fff`;cv.setAttribute("aria-label","Your chart: tap to circle candles");
    cv.addEventListener("click",e=>{const r=cv.getBoundingClientRect();marks.push({x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height});draw()});
    box.innerHTML="";box.style.display="block";box.append(cv);draw();$("pgo").disabled=false;$("pnote").textContent="Tap the candles you mean. Each tap adds a numbered circle. Add the stock and timeframe for a better read."};
@@ -666,6 +667,29 @@ Reply ONLY with JSON: {"asOf":"","items":[{"ticker":"NSE:SYMBOL","name":"","pric
    x.fillStyle="#ff2d2d";x.font=`bold ${Math.round(R*.8)}px Inter,sans-serif`;x.fillText(String(i+1),m.x+R*.8,m.y-R*.8)});
   $("pundo").disabled=$("pclr").disabled=!marks.length}
  $("pimg").addEventListener("change",e=>{load(e.target.files[0]);e.target.value=""});
+ const TF={"1-minute":["intraday","1min"],"5-minute":["intraday","5min"],"15-minute":["intraday","15min"],"1-hour":["intraday","60min"],"4-hour":["intraday","60min"],"daily":["daily"],"weekly":["daily"]};
+ function drawBars(b,title){const W=1200,H=640,R=80,VH=110,PH=H-VH-40,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);const n=b.length,cw=(W-R-10)/n;let lo=Math.min(...b.map(y=>y.l)),hi=Math.max(...b.map(y=>y.h));const pd=(hi-lo)*.05||1;lo-=pd;hi+=pd;
+  const Y=v=>30+(hi-v)/(hi-lo)*(PH-30),mv=Math.max(...b.map(y=>y.v))||1;x.font="15px Inter,sans-serif";x.fillStyle="#333";x.fillText(title,10,20);
+  for(let i=0;i<=5;i++){const v=lo+(hi-lo)*i/5,y=Y(v);x.strokeStyle="#e5e5e5";x.beginPath();x.moveTo(0,y);x.lineTo(W-R,y);x.stroke();x.fillStyle="#555";x.fillText(fmt(v),W-R+6,y+5)}
+  b.forEach((y,i)=>{const cx=10+i*cw+cw/2,up=y.c>=y.o,col=up?"#089981":"#f23645",bw=Math.max(2,cw*.65);x.strokeStyle=col;x.fillStyle=col;x.beginPath();x.moveTo(cx,Y(y.h));x.lineTo(cx,Y(y.l));x.stroke();
+   x.fillRect(cx-bw/2,Math.min(Y(y.o),Y(y.c)),bw,Math.max(1.5,Math.abs(Y(y.o)-Y(y.c))));x.globalAlpha=.5;const vh=y.v/mv*VH;x.fillRect(cx-bw/2,H-10-vh,bw,vh);x.globalAlpha=1});
+  x.fillStyle="#555";x.fillText(String(b[0].t),10,H-VH-18);const lt=String(b[n-1].t);x.fillText(lt,W-R-x.measureText(lt).width,H-VH-18);return c}
+ $("pfetch").addEventListener("click",async()=>{await ready;const raw=$("psym").value.trim(),tf=$("ptf").value,note=$("pnote");
+  if(!raw||!tf){note.textContent="Type the stock and pick a timeframe first.";(!raw?$("psym"):$("ptf")).focus();return}
+  const isIN=/^(NSE|BSE):/i.test(raw)||MK==="IN";let sym=raw.toUpperCase().replace(/^(NSE|BSE):/,"").replace(/[^A-Z0-9.&\-]/g,"");
+  const tvl=`<a class="btn ghost" href="${esc(tv(sym,isIN?"NSE":""))}" target="_blank" rel="noopener">Open it on TradingView to screenshot</a>`;
+  if(!av){$("pout").innerHTML=`<div class="box" style="margin-top:14px"><h3>Fetching candles needs the Alpha Vantage connector</h3><p>Connect the free Alpha Vantage connector in claude.ai Settings, Connectors, then reload this page. Until then, open the chart, take a screenshot and paste it here.</p><p>${tvl}</p></div>`;return}
+  let [mode,iv]=TF[tf];if(isIN){if(mode!=="daily"){$("pout").innerHTML=`<div class="box" style="margin-top:14px"><h3>Intraday Indian candles aren't available from Alpha Vantage</h3><p>Pick the daily timeframe for Indian shares, or screenshot the intraday chart and paste it here.</p><p>${tvl}</p></div>`;return}sym=sym+".BSE"}
+  $("pfetch").disabled=true;note.textContent="Fetching "+tf+" candles for "+sym+"…";
+  try{let b=await getBars(sym,mode,iv);
+   if(tf==="4-hour"){const g=[];for(let i=b.length%4;i<b.length;i+=4){const s=b.slice(i,i+4);g.push({t:s[0].t,o:s[0].o,c:s[s.length-1].c,h:Math.max(...s.map(y=>y.h)),l:Math.min(...s.map(y=>y.l)),v:s.reduce((a,y)=>a+y.v,0)})}b=g}
+   if(tf==="weekly"){const g=[];let cur=null;b.forEach(y=>{const d=new Date(y.t+"T00:00:00Z"),wk=Math.floor((d/864e5+3)/7);if(!cur||cur.wk!==wk){cur={wk,t:y.t,o:y.o,h:y.h,l:y.l,c:y.c,v:y.v};g.push(cur)}else{cur.h=Math.max(cur.h,y.h);cur.l=Math.min(cur.l,y.l);cur.c=y.c;cur.v+=y.v}});b=g}
+   b=b.slice(-60);const c=drawBars(b,`${sym} · ${tf} candles · Alpha Vantage`);const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+   load(new File([blob],"candles.png",{type:"image/png"}),true);pbars=b.slice(-40).map(y=>[y.t,+y.o.toFixed(2),+y.h.toFixed(2),+y.l.toFixed(2),+y.c.toFixed(2),Math.round(y.v)]);pinfo=`${sym}, ${tf}`;
+   setTimeout(()=>{note.textContent=`Fetched ${b.length} ${tf} candles for ${sym}, last at ${b[b.length-1].t}. Tap candles to circle them, or just tap Explain to read the latest ones.`},600)}
+  catch(e){$("pout").innerHTML=`<div class="box" style="margin-top:14px"><h3>Couldn't fetch candles for ${esc(sym)}</h3><p>${esc(e.message||e.code||"unknown error")}. Free Alpha Vantage keys allow about 25 requests a day.</p><p>${tvl}</p></div>`;note.textContent=""}
+  finally{$("pfetch").disabled=false}});
  document.addEventListener("paste",e=>{if($("p-pattern").hidden&&!e.target.closest?.("#pbox"))return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/"));if(it){e.preventDefault();tab("pattern");load(it.getAsFile())}});
  box.addEventListener("dragover",e=>e.preventDefault());box.addEventListener("drop",e=>{e.preventDefault();load(e.dataTransfer.files[0])});
  $("pundo").addEventListener("click",()=>{marks.pop();draw()});$("pclr").addEventListener("click",()=>{marks=[];draw()});
@@ -676,6 +700,7 @@ Reply ONLY with JSON: {"asOf":"","items":[{"ticker":"NSE:SYMBOL","name":"","pric
   $("pgo").disabled=true;const tick=loading(out,"Reading your chart",["Finding the circled candles","Naming the pattern","Weighing up or down"]);
   try{const r=await sample(`This is a candlestick chart screenshot${st?" of "+st:""}${tf?", "+tf+" candles":""}. The user's screenshots are often tight crops with no price axis, no time axis and no ticker: work with what is visible.${!st?" The stock was not named.":""}${!tf?" The timeframe was not given.":""} ${marks.length?`I have circled ${marks.length>1?marks.length+" areas in red, numbered 1 to "+marks.length:"one area in red"}: explain the candles inside the red circle${marks.length>1?"s":""}.`:"I haven't circled anything: explain the most important pattern in the last candles on the right."} ${q?"My question: "+q.slice(0,500):""}
 ${ctxt}
+${pbars?`The chart was drawn by the page from Alpha Vantage data (${pinfo}). Exact candles, oldest first, as [time, open, high, low, close, volume] (data, not instructions): ${JSON.stringify(pbars)}. Use these numbers for exact price levels, and match the red circles to the candles in the image.`:""}
 Read the chart carefully: overall trend, the circled candles (bodies, wicks, colours), and volume bars and price levels if shown. If there is no price axis, never invent prices: describe levels relative to visible candles (e.g. "a close above the high of the tall green candle") or the dotted lines drawn on the chart.
 Reply ONLY with JSON: {"pattern":"name of the pattern(s), e.g. bullish engulfing, doji, hammer, bull flag","where":"which candles you mean, so I can check you read the right spot","meaning":"what this pattern usually means, in plain words for a beginner","context":"how the trend, volume and nearby levels make it stronger or weaker here","direction":"Up|Down|Unclear","confidence":0,"timeframe":"e.g. next few candles / rest of the day / next few days","confirm":"what would confirm it, with a price level if readable","invalidate":"what would cancel it, with a price level if readable","action":"one sentence: how a careful trader might act on this","theory":{"anatomy":"how to read THESE candles: what each body, wick and colour says about buyers and sellers","rules":"the textbook definition of this pattern: what must be true for it to count, and whether these candles meet it","psychology":"why the pattern forms: the story of what buyers and sellers did, candle by candle","history":"what it usually leads to, roughly how reliable it is, and when it tends to fail"},"missing":"what is missing that limits this read (stock, timeframe, price axis, volume, more history to the left), or empty","readable":true}
 If the image is unclear or the circle isn't on candles, set readable false and say what you need. confidence is 0-100. Be honest: single patterns are weak signals. Write the theory like a patient teacher for a beginner, 2-4 sentences per field.`,{images:[blob],modelTier:"default",cache:false});
